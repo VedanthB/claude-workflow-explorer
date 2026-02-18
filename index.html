@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Workflow Explorer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'SF Mono',Monaco,'Cascadia Code',monospace;background:#0d1117;color:#e6edf3;min-height:100vh;overflow-x:hidden}
+nav{display:flex;gap:2px;padding:16px 20px 0;border-bottom:1px solid #21262d;background:#0d1117;position:sticky;top:0;z-index:100}
+.tab{padding:8px 18px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;color:#8b949e;transition:all .15s;background:transparent;user-select:none}
+.tab:hover{color:#e6edf3;background:#161b22}
+.tab.active{color:#e6edf3;background:#161b22;border-color:#30363d;position:relative}
+.tab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:#161b22}
+.panel{display:none;padding:24px;min-height:calc(100vh - 50px);background:#161b22}
+.panel.active{display:block}
+h2{font-size:18px;font-weight:600;margin-bottom:4px}
+h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.subtitle{font-size:12px;color:#8b949e;margin-bottom:20px}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+.card{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px}
+input[type=text]{background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:8px 12px;font-size:13px;font-family:inherit;outline:none;width:100%}
+input[type=text]:focus{border-color:#58a6ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.btn{background:#21262d;border:1px solid #30363d;color:#e6edf3;padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#30363d}
+.btn-primary{background:#1f4e79;border-color:#58a6ff;color:#58a6ff}
+.btn-primary:hover{background:#2d6a9f}
+kbd{background:#161b22;border:1px solid #30363d;padding:2px 6px;border-radius:4px;font-size:11px;color:#e6edf3;font-family:monospace}
+.copy-btn{background:none;border:none;color:#8b949e;cursor:pointer;padding:2px 6px;font-size:11px;border-radius:4px}
+.copy-btn:hover{color:#e6edf3;background:#21262d}
+
+/* GRAPH */
+#graphPanel{display:none;padding:0}
+#graphPanel.active{display:flex}
+#graphSvg{flex:1;min-height:calc(100vh - 50px);cursor:grab;background:#0d1117}
+#graphSvg:active{cursor:grabbing}
+#detailPanel{width:320px;min-height:100%;background:#161b22;border-left:1px solid #21262d;padding:18px;overflow-y:auto;flex-shrink:0}
+.dp-scroll{overflow-y:auto;max-height:calc(100vh - 160px)}
+.dp-skill-row{padding:5px 0;border-bottom:1px solid #1a1f27;font-size:11px;color:#8b949e;cursor:pointer;display:flex;align-items:center;gap:6px}
+.dp-skill-row:hover{color:#e6edf3}
+.dp-skill-row:last-child{border-bottom:none}
+.dp-cat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:8px 0 4px;color:#8b949e}
+.dp-hook-row{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.dp-hook-row:hover{border-color:#58a6ff}
+.dp-hook-name{font-size:12px;font-weight:700;color:#e6edf3}
+.dp-hook-cmd{font-size:10px;color:#8b949e;font-family:monospace;margin-top:2px}
+.cmd-block{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:10px;margin:8px 0;position:relative}
+.cmd-text{font-size:11px;color:#58a6ff;font-family:monospace;white-space:pre-wrap;word-break:break-all}
+
+/* PROFILES */
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.profile-card{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:18px;position:relative}
+.profile-card.current{border-color:#3fb950}
+.profile-card.current::before{content:'CURRENT';position:absolute;top:10px;right:10px;font-size:10px;color:#3fb950;font-weight:700}
+.profile-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.profile-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold}
+.profile-name{font-size:15px;font-weight:700}
+.profile-email{font-size:11px;color:#8b949e}
+.profile-dir{font-size:11px;color:#58a6ff;font-family:monospace;margin-bottom:12px;background:#161b22;padding:4px 8px;border-radius:4px;word-break:break-all}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #21262d;font-size:12px}
+.stat-row:last-child{border-bottom:none}
+.stat-label{color:#8b949e}
+.stat-value{color:#e6edf3;font-weight:600}
+.sync-banner{background:#1a3a2a;border:1px solid #3fb950;border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#3fb950}
+
+/* SKILLS */
+.skill-toolbar{display:flex;gap:10px;margin-bottom:14px;align-items:flex-start;flex-direction:column}
+.cat-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cat-chip{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid #30363d;color:#8b949e;background:transparent;transition:all .15s}
+.cat-chip:hover{color:#e6edf3}
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.skill-card{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:10px 12px;cursor:pointer;transition:all .15s}
+.skill-card:hover{border-color:#58a6ff;background:#161b22}
+.skill-name{font-size:12px;font-weight:700;margin-bottom:3px}
+.skill-desc{font-size:11px;color:#8b949e;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skill-count{font-size:11px;color:#8b949e;margin-bottom:12px}
+
+/* HOOKS */
+.hooks-banner{background:#1a2a3a;border:1px solid #58a6ff;border-radius:8px;padding:14px;margin-bottom:20px}
+.hooks-banner-title{font-size:13px;font-weight:700;color:#58a6ff;margin-bottom:6px}
+.hooks-banner-body{font-size:12px;color:#8b949e;line-height:1.7}
+.timeline{display:flex;flex-direction:column;max-width:800px}
+.timeline-stage{display:flex}
+.timeline-left{width:130px;text-align:right;padding:16px 16px 16px 0;flex-shrink:0}
+.stage-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.timeline-center{display:flex;flex-direction:column;align-items:center;width:32px;flex-shrink:0}
+.tl-dot{width:14px;height:14px;border-radius:50%;border:2px solid;flex-shrink:0;margin-top:18px;z-index:1}
+.tl-line{width:2px;flex:1;background:#21262d;min-height:20px}
+.timeline-right{flex:1;padding:12px 0 12px 16px}
+.hook-item{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:flex-start}
+.hook-item:hover{border-color:#58a6ff}
+.hook-item-left{flex:1}
+.hook-name{font-size:12px;font-weight:700;color:#e6edf3;margin-bottom:2px}
+.hook-cmd{font-size:11px;color:#8b949e;font-family:monospace}
+.hook-open-btn{font-size:11px;color:#58a6ff;padding:2px 8px;border:1px solid #58a6ff22;border-radius:4px;flex-shrink:0;cursor:pointer}
+.hook-open-btn:hover{background:#1f4e79}
+
+/* MCPs */
+.mcp-group{margin-bottom:24px}
+.mcp-group-title{font-size:12px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #21262d}
+.mcp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.mcp-card{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px;cursor:pointer;transition:all .15s}
+.mcp-card:hover{border-color:#58a6ff;transform:translateY(-1px)}
+.mcp-icon{font-size:22px;margin-bottom:8px}
+.mcp-name{font-size:13px;font-weight:700;color:#e6edf3;margin-bottom:4px}
+.mcp-desc{font-size:11px;color:#8b949e;line-height:1.4;margin-bottom:8px}
+
+/* MEMORY */
+.mem-section{margin-bottom:24px}
+.mem-section h3{font-size:13px;color:#58a6ff;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #21262d}
+.mem-card{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px;margin-bottom:10px}
+.mem-key{font-size:11px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.mem-val{font-size:13px;color:#e6edf3;line-height:1.6}
+.mem-val code{background:#161b22;border:1px solid #21262d;padding:1px 5px;border-radius:3px;font-size:12px;color:#58a6ff}
+.flow-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.flow-step{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:8px 12px;font-size:12px;color:#e6edf3;text-align:center}
+.flow-arrow{color:#8b949e;font-size:16px}
+.session-example{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px;margin-bottom:10px}
+.session-day{font-size:11px;font-weight:700;color:#e3b341;margin-bottom:8px}
+.session-entry{font-size:11px;color:#8b949e;padding:3px 0;border-bottom:1px dashed #21262d;line-height:1.5}
+.session-entry:last-child{border-bottom:none}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px;max-width:520px;width:90%;position:relative;max-height:80vh;overflow-y:auto}
+.modal-close{position:absolute;top:12px;right:14px;cursor:pointer;color:#8b949e;font-size:18px;background:none;border:none;font-family:inherit}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.modal-body{font-size:13px;color:#8b949e;line-height:1.7}
+.modal-section{margin-top:14px;padding-top:14px;border-top:1px solid #21262d}
+.modal-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#8b949e;margin-bottom:8px}
+.modal-link{color:#58a6ff;text-decoration:none;font-size:12px}
+.modal-link:hover{text-decoration:underline}
+
+@media(max-width:700px){.profile-grid,.grid3,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="tab active" onclick="switchTab('graph',this)">&#x1F578; Graph</div>
+  <div class="tab" onclick="switchTab('profiles',this)">&#x1F464; Profiles</div>
+  <div class="tab" onclick="switchTab('skills',this)">&#x26A1; Skills</div>
+  <div class="tab" onclick="switchTab('hooks',this)">&#x1FA9D; Hooks</div>
+  <div class="tab" onclick="switchTab('mcps',this)">&#x1F50C; MCPs</div>
+  <div class="tab" onclick="switchTab('memory',this)">&#x1F9E0; Memory</div>
+</nav>
+
+<!-- ===== GRAPH ===== -->
+<div id="graphPanel" class="panel active">
+  <svg id="graphSvg"><g id="viewport"></g></svg>
+  <div id="detailPanel">
+    <div style="color:#8b949e;font-size:12px;margin-top:50px;text-align:center;line-height:2.4;">
+      Click any node<br>to explore details<br><br>
+      <span style="font-size:26px">&#x1F44B;</span><br><br>
+      <small style="color:#3d444d;">Drag to pan &bull; Scroll to zoom</small>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILES ===== -->
+<div id="profilesPanel" class="panel">
+  <h2>Profiles</h2>
+  <p class="subtitle">3 Claude Code profiles — all sharing the same skills, MCPs, and hooks</p>
+  <div class="sync-banner">&#x2705; All 3 profiles synced — hooks (15 groups), skills (symlinked), MCPs (~/.mcp.json global), plugins (installed_plugins.json absolute paths)</div>
+  <div class="profile-grid">
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar" style="background:#1f4e79;color:#58a6ff;">W</div>
+        <div><div class="profile-name">Claude-Work</div><div class="profile-email">vedanth@krazimo.com</div></div>
+      </div>
+      <div class="profile-dir">~/.claude/</div>
+      <div class="stat-row"><span class="stat-label">Purpose</span><span class="stat-value">Krazimo work</span></div>
+      <div class="stat-row"><span class="stat-label">Skills</span><span class="stat-value">source (216)</span></div>
+      <div class="stat-row"><span class="stat-label">Plugins</span><span class="stat-value">13</span></div>
+      <div class="stat-row"><span class="stat-label">Hooks</span><span class="stat-value">15 groups</span></div>
+      <div class="stat-row"><span class="stat-label">MCPs</span><span class="stat-value">15 (shared)</span></div>
+      <div class="stat-row"><span class="stat-label">Active projects</span><span class="stat-value">AINGEL, JasonEmerMD</span></div>
+      <br>
+      <div style="margin-bottom:8px;"><span class="badge" style="background:#1f4e79;color:#58a6ff;">Source profile</span></div>
+      <div class="cmd-block"><div style="font-size:10px;color:#8b949e;margin-bottom:4px;">Launch Claude</div><div class="cmd-text">claude</div></div>
+      <div class="cmd-block"><div style="font-size:10px;color:#8b949e;margin-bottom:4px;">Check port before dev server</div><div class="cmd-text">lsof -i :3000 -t
+# If empty, start AINGEL:
+cd ~/Documents/GitHub-Work/aingel-eq-ops && pnpm dev
+# Or JasonEmerMD:
+cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
+    </div>
+    <div class="profile-card current">
+      <div class="profile-header">
+        <div class="profile-avatar" style="background:#1a3a2a;color:#3fb950;">P</div>
+        <div><div class="profile-name">Claude-P100</div><div class="profile-email">vedanthbora12@gmail.com</div></div>
+      </div>
+      <div class="profile-dir">~/.claude-personal-100/</div>
+      <div class="stat-row"><span class="stat-label">Purpose</span><span class="stat-value">Secondary personal</span></div>
+      <div class="stat-row"><span class="stat-label">Skills</span><span class="stat-value">symlink (216)</span></div>
+      <div class="stat-row"><span class="stat-label">Plugins</span><span class="stat-value">13 (synced)</span></div>
+      <div class="stat-row"><span class="stat-label">Hooks</span><span class="stat-value">15 groups (synced)</span></div>
+      <div class="stat-row"><span class="stat-label">MCPs</span><span class="stat-value">15 (shared)</span></div>
+      <div class="stat-row"><span class="stat-label">Created</span><span class="stat-value">Feb 2026</span></div>
+      <br>
+      <div style="margin-bottom:8px;"><span class="badge" style="background:#1a3a2a;color:#3fb950;">&#x2605; Current session</span></div>
+      <div class="cmd-block"><div style="font-size:10px;color:#8b949e;margin-bottom:4px;">Launch Claude with this profile</div><div class="cmd-text">CLAUDE_CONFIG_DIR=~/.claude-personal-100 claude</div></div>
+    </div>
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar" style="background:#3a2a10;color:#e3b341;">P</div>
+        <div><div class="profile-name">Claude-P200</div><div class="profile-email">vedanthbora@gmail.com</div></div>
+      </div>
+      <div class="profile-dir">~/.claude-personal-200/</div>
+      <div class="stat-row"><span class="stat-label">Purpose</span><span class="stat-value">Primary personal</span></div>
+      <div class="stat-row"><span class="stat-label">Skills</span><span class="stat-value">symlink (216)</span></div>
+      <div class="stat-row"><span class="stat-label">Plugins</span><span class="stat-value">13 (synced)</span></div>
+      <div class="stat-row"><span class="stat-label">Hooks</span><span class="stat-value">15 groups (synced)</span></div>
+      <div class="stat-row"><span class="stat-label">MCPs</span><span class="stat-value">15 (shared)</span></div>
+      <div class="stat-row"><span class="stat-label">Created</span><span class="stat-value">Feb 2024</span></div>
+      <br>
+      <div style="margin-bottom:8px;"><span class="badge" style="background:#3a2a10;color:#e3b341;">Original account</span></div>
+      <div class="cmd-block"><div style="font-size:10px;color:#8b949e;margin-bottom:4px;">Launch Claude with this profile</div><div class="cmd-text">CLAUDE_CONFIG_DIR=~/.claude-personal-200 claude</div></div>
+    </div>
+  </div>
+  <br>
+  <h3>Sync Architecture</h3>
+  <div class="grid2" style="margin-top:12px;">
+    <div class="card"><div class="mem-key">Skills — symlinks</div><div class="mem-val" style="font-size:12px;">P100/skills &#x2192; <code>~/.claude/skills/</code><br>P200/skills &#x2192; <code>~/.claude/skills/</code><br>New skills auto-propagate</div></div>
+    <div class="card"><div class="mem-key">MCPs — global</div><div class="mem-val" style="font-size:12px;">All profiles read <code>~/.mcp.json</code><br>15 servers available everywhere<br>No per-profile config needed</div></div>
+    <div class="card"><div class="mem-key">Plugins — absolute paths</div><div class="mem-val" style="font-size:12px;"><code>installed_plugins.json</code> copied to P100/P200<br>Paths &#x2192; <code>~/.claude/plugins/cache/</code><br>No file duplication</div></div>
+    <div class="card"><div class="mem-key">Hooks — Python-synced</div><div class="mem-val" style="font-size:12px;">~/.claude settings.json hooks merged into P100+P200<br>Profile-specific keys preserved</div></div>
+  </div>
+</div>
+
+<!-- ===== SKILLS ===== -->
+<div id="skillsPanel" class="panel">
+  <h2>Skills</h2>
+  <p class="subtitle">All available skills — custom, Anthropic, and plugin-provided. Click any card for details.</p>
+  <div class="skill-toolbar">
+    <input type="text" id="skillSearch" placeholder="Search skills..." oninput="filterSkills()" style="max-width:300px;">
+    <div class="cat-chips" id="catChips"></div>
+  </div>
+  <div class="skill-count" id="skillCount"></div>
+  <div class="skills-grid" id="skillsGrid"></div>
+</div>
+
+<!-- ===== HOOKS ===== -->
+<div id="hooksPanel" class="panel">
+  <h2>Hooks</h2>
+  <p class="subtitle">Lifecycle automation — identical across all 3 profiles. Click any hook to see details.</p>
+  <div class="hooks-banner">
+    <div class="hooks-banner-title">Why hooks matter</div>
+    <div class="hooks-banner-body">Hooks are shell scripts Claude Code calls automatically at specific lifecycle moments. They fire <em>outside</em> the AI context window — meaning they run even when context is full, and they cannot be overridden by prompt injection. Use hooks for: security guards that block dangerous commands, automatic formatters that keep code clean, context monitors that alert before you hit limits, and audit logs that record every file write. All 3 of your profiles share the same 15 hook groups via synced settings.json.</div>
+  </div>
+  <div class="timeline" id="timeline"></div>
+</div>
+
+<!-- ===== MCPs ===== -->
+<div id="mcpsPanel" class="panel">
+  <h2>MCP Servers</h2>
+  <p class="subtitle">15 servers — configured in ~/.mcp.json (global). Click any card for docs &amp; config details.</p>
+  <div id="mcpContent"></div>
+</div>
+
+<!-- ===== MEMORY ===== -->
+<div id="memoryPanel" class="panel">
+  <h2>Memory System</h2>
+  <p class="subtitle">How Claude Code persists knowledge across sessions via the claude-mem plugin</p>
+  <div class="mem-section">
+    <h3>How Memory Loads</h3>
+    <div class="flow-box">
+      <div class="flow-step">Session Start</div><div class="flow-arrow">&#x2192;</div>
+      <div class="flow-step">claude-mem plugin</div><div class="flow-arrow">&#x2192;</div>
+      <div class="flow-step">reads MEMORY.md</div><div class="flow-arrow">&#x2192;</div>
+      <div class="flow-step">injects into system prompt</div><div class="flow-arrow">&#x2192;</div>
+      <div class="flow-step">truncated at line 200</div>
+    </div>
+    <div class="card"><div class="mem-key">Memory file (project-scoped)</div><div class="mem-val" style="font-size:12px;"><code>~/.claude-personal-100/projects/-Users-vedanthbora-Documents-GitHub-Work/memory/MEMORY.md</code><br><br>Different working directories &#x2192; different MEMORY.md files. Keeps project context isolated.</div></div>
+  </div>
+  <div class="mem-section">
+    <h3>Session Examples — How Memory Grows</h3>
+    <div class="session-example">
+      <div class="session-day">&#x1F4C5; Session 1 — Profile Setup</div>
+      <div class="session-entry">&#x2795; Learned: 3 Claude profiles exist (Work, P100, P200) with different emails</div>
+      <div class="session-entry">&#x2795; Learned: ~/.mcp.json is global — all 15 MCPs shared</div>
+      <div class="session-entry">&#x2795; Learned: Skills dir symlinked so additions auto-propagate</div>
+    </div>
+    <div class="session-example">
+      <div class="session-day">&#x1F4C5; Session 2 — AINGEL Sprint</div>
+      <div class="session-entry">&#x2795; Learned: AINGEL deploy at aingeleq.krazimo.com (pw: aingel2026)</div>
+      <div class="session-entry">&#x2795; Learned: GitHub remote uses git@github.com-krazimo alias</div>
+      <div class="session-entry">&#x1F4DD; Updated: Current sprint goal — working demo with auth + ingest + scoring</div>
+    </div>
+    <div class="session-example">
+      <div class="session-day">&#x1F4C5; Session 3 — JasonEmerMD Audit</div>
+      <div class="session-entry">&#x2795; Learned: Working branch is main (switched back Feb 17)</div>
+      <div class="session-entry">&#x2795; Learned: Old branch fix/for-you-ui-polish-r2 has stashed components</div>
+      <div class="session-entry">&#x2795; Learned: Slack channel #jasonemermd is C0A7EGW81GR (private)</div>
+    </div>
+  </div>
+  <div class="mem-section">
+    <h3>Current MEMORY.md Sections</h3>
+    <div class="mem-card"><div class="mem-key">Claude Code Profiles</div><div class="mem-val">Table: 3 profiles &#x2192; emails, dirs, purpose. Confirmed from .claude.json oauthAccount.emailAddress</div></div>
+    <div class="mem-card"><div class="mem-key">Krazimo — Jira</div><div class="mem-val">Workspace, MCP config, project keys (AIN, EM, JAO, KAN, JSTFYD), board IDs, sprint info</div></div>
+    <div class="mem-card"><div class="mem-key">Krazimo — Slack</div><div class="mem-val">All channel IDs (public + private), DM channels, user IDs for 9 key people</div></div>
+    <div class="mem-card"><div class="mem-key">AINGEL EQ-Ops &amp; JasonEmerMD</div><div class="mem-val">Repo paths, deploy URLs, GitHub remotes, Obsidian kanban paths, active sprint info, theme colors</div></div>
+    <div class="mem-card"><div class="mem-key">MCP Servers Available</div><div class="mem-val">Quick reference list of all 15 MCPs for fast lookup during sessions</div></div>
+  </div>
+  <div class="mem-section">
+    <h3>MEMORY.md vs CLAUDE.md</h3>
+    <div class="grid2">
+      <div class="card"><div class="mem-key" style="color:#3fb950;">MEMORY.md — Dynamic (Claude writes)</div><div class="mem-val" style="margin-top:8px;font-size:12px;">Stores learned facts, project context, user preferences. Written by Claude with Write/Edit tools. Truncated at 200 lines. Say <strong>"remember X"</strong> or <strong>"forget X"</strong>.</div></div>
+      <div class="card"><div class="mem-key" style="color:#58a6ff;">CLAUDE.md — Static Rules (you write)</div><div class="mem-val" style="margin-top:8px;font-size:12px;">Workflow rules, coding standards, preferences. Checked into repo or global config. Not auto-updated by Claude. Lives at <code>~/.claude/CLAUDE.md</code> or <code>CLAUDE.md</code> in repo.</div></div>
+    </div>
+  </div>
+  <div class="mem-section">
+    <h3>Sharing Memory with Teammates</h3>
+    <div class="card"><div class="mem-val" style="font-size:12px;">
+      <strong>1. Team context in MEMORY.md</strong> — Add shared facts: channel IDs, API endpoints, sprint goals, decisions. When teammates use the same Working dir, they get the same memory.<br><br>
+      <strong>2. CLAUDE.md in repo</strong> — Commit CLAUDE.md to the repo root. Every teammate who clones gets the same rules, standards, and workflow instructions automatically.<br><br>
+      <strong>3. Obsidian as shared brain</strong> — The <code>obsidian</code> MCP lets Claude read/write to your Obsidian vault. Teammates with vault access can see the same notes, Kanban boards, and meeting notes.<br><br>
+      <strong>4. Context via Slack</strong> — Use the <code>slack-local</code> MCP to post summaries of decisions or session findings to team channels, making async memory visible to everyone.
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div id="modalBadge" style="margin-bottom:10px;"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const SKILLS=[
+  {n:'claude-code-guide',c:'cc',d:'Master guide for using Claude Code effectively — configuration templates, prompt patterns, best practices.',u:'Use when you need guidance on Claude Code features, hooks, MCP servers, slash commands, or workflow optimization.'},
+  {n:'agent-md-refactor',c:'cc',d:'Refactor bloated AGENTS.md or CLAUDE.md to follow best practices and reduce token waste.',u:'Use when your CLAUDE.md has grown too large or when you want to optimize instruction files for token efficiency.'},
+  {n:'skill-creator',c:'cc',d:'Guide for creating effective skills. Use when users want to create custom skills or plugins.',u:'Use when you want to build a new skill to automate a repeated workflow or share expertise with the team.'},
+  {n:'context-window-management',c:'cc',d:'Strategies for managing LLM context windows including summarization, trimming, routing.',u:'Use when approaching context limits, or when designing multi-step agents that need to handle long sessions.'},
+  {n:'prompt-caching',c:'cc',d:'Caching strategies for LLM prompts including Anthropic prompt caching, response caching.',u:'Use when building apps on the Anthropic API that have repeated system prompt content.'},
+  {n:'reducing-entropy',c:'cc',d:'Minimizing total codebase size. Only activate when explicitly requested.',u:'Manual-only. Use when you want to audit and remove dead code, unused imports, or redundant abstractions.'},
+  {n:'developer-growth-analysis',c:'cc',d:'Analyzes recent Claude Code chat history to identify coding patterns and growth opportunities.',u:'Use periodically to get insights into how your development workflow is evolving.'},
+  {n:'team-dispatcher',c:'cc',d:'Auto-routes plans to agent teams or subagents based on task complexity.',u:'Use at the start of any complex feature or project to determine if a team is needed vs. single agent.'},
+  {n:'autonomous-agents',c:'cc',d:'AI systems that independently decompose goals, plan actions, and execute multi-step tasks.',u:'Use when designing or building agent architectures that need to run autonomously.'},
+  {n:'agent-manager-skill',c:'cc',d:'Manage multiple local CLI agents via tmux sessions with start/stop/monitor/assign capabilities.',u:'Use when orchestrating a team of agents running in parallel tmux panes.'},
+  {n:'agent-memory-mcp',c:'cc',d:'Hybrid memory system providing persistent, searchable knowledge management for agents.',u:'Use when building agents that need to remember information across multiple sessions.'},
+  {n:'nowait',c:'cc',d:'Implements the NOWAIT technique for efficient reasoning in R1-style LLMs.',u:'Use when you want the model to reason more efficiently without unnecessary waiting loops.'},
+  {n:'planning-with-files',c:'cc',d:'Transforms workflow to use Manus-style persistent markdown files for planning and progress tracking.',u:'Use for long multi-day projects where you need to track progress across sessions.'},
+  {n:'writing-plans-enhanced',c:'cc',d:'Enhanced planning skill that chains to team-dispatcher after plan creation.',u:'Use as the default planning skill — it writes a plan then automatically routes to the right execution mode.'},
+  {n:'computer-use-agents',c:'cc',d:'Build AI agents that interact with computers like humans — viewing screens, clicking, typing.',u:'Use when building agents that need to control desktop or browser UIs programmatically.'},
+  {n:'mcp-builder',c:'cc',d:'Guide for creating high-quality MCP servers that enable LLM tool use.',u:'Use when you want to build a custom MCP server to give Claude access to new tools or APIs.'},
+  {n:'playground:playground',c:'cc',d:'Creates interactive HTML playgrounds — self-contained single-file explorers.',u:'Use to build interactive demos, dashboards, or explorers (like this one!) as single HTML files.'},
+  // Frontend
+  {n:'frontend-design',c:'fe',d:'Create distinctive, production-grade frontend interfaces with high design quality.',u:'Use for any frontend implementation requiring strong visual design and component architecture.'},
+  {n:'ui-ux-pro-max',c:'fe',d:'UI/UX design intelligence. 50 styles, 21 palettes, 50 font pairings, 20 charts.',u:'Use when making design system choices, color palette decisions, or layout architecture decisions.'},
+  {n:'ui-design-system',c:'fe',d:'UI design system toolkit including design token generation, component library management.',u:'Use when building or extending a design system, documenting components, or creating design tokens.'},
+  {n:'scroll-experience',c:'fe',d:'Expert in building immersive scroll-driven experiences — parallax storytelling, scroll animations.',u:'Use for marketing pages or portfolio sites that need engaging scroll-driven animations.'},
+  {n:'3d-web-experience',c:'fe',d:'Expert in building 3D web experiences — Three.js, React Three Fiber, Spline.',u:'Use for product pages, portfolio sites, or apps that need 3D elements.'},
+  {n:'algorithmic-art',c:'fe',d:'Creating algorithmic art using p5.js with seeded randomness and interactive parameters.',u:'Use for generative art projects, creative coding experiments, or visual tools.'},
+  {n:'claude-d3js-skill',c:'fe',d:'Creating interactive data visualizations using d3.js.',u:'Use for charts, graphs, network diagrams, and any complex data visualization.'},
+  {n:'artifacts-builder',c:'fe',d:'Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts.',u:'Use when building complex interactive demos in the claude.ai chat interface.'},
+  {n:'web-artifacts-builder',c:'fe',d:'Suite of tools for creating elaborate, multi-component web HTML artifacts.',u:'Use for standalone web-based tools and demos.'},
+  {n:'canvas-design',c:'fe',d:'Create beautiful visual art in .png and .pdf documents using design philosophy.',u:'Use for creating visual assets, posters, or designed documents.'},
+  {n:'mobile-design',c:'fe',d:'Mobile-first design thinking for iOS and Android apps.',u:'Use when designing or reviewing mobile app interfaces with touch interaction focus.'},
+  {n:'performance',c:'fe',d:'Optimize web performance for faster loading and better user experience.',u:'Use when auditing or improving Core Web Vitals, bundle size, or rendering performance.'},
+  {n:'app-builder',c:'fe',d:'Main application building orchestrator. Creates full-stack applications from natural language.',u:'Use when starting a new app from scratch — it orchestrates the full build process.'},
+  {n:'nextjs-best-practices',c:'fe',d:'Next.js App Router principles. Server Components, data fetching, routing patterns.',u:'Use when making architectural decisions in a Next.js App Router project.'},
+  {n:'dia-browser',c:'fe',d:'Browser automation for Dia browser via Browser MCP extension.',u:'Use for all browser automation tasks — the Dia browser is the default for this profile.'},
+  {n:'webapp-testing',c:'fe',d:'Toolkit for interacting with and testing local web applications using Playwright.',u:'Use for writing E2E tests or interacting with local dev servers during testing.'},
+  // AI / ML
+  {n:'ai-product',c:'ai',d:'Build AI products that create real user value and sustainable business models.',u:'Use when making product decisions about AI feature design, UX, or go-to-market.'},
+  {n:'senior-ml-engineer',c:'ai',d:'World-class ML engineering for productionizing models, MLOps, and building ML pipelines.',u:'Use for ML model serving, training pipelines, experiment tracking, and inference optimization.'},
+  {n:'rag-engineer',c:'ai',d:'Expert in building RAG systems. Masters embedding models, vector DBs, chunking strategies.',u:'Use when building knowledge base search, document Q&A, or semantic search features.'},
+  {n:'prompt-engineering-guidance',c:'ai',d:'Control LLM output with regex and grammars, guarantee valid JSON/XML/code generation.',u:'Use when you need structured, reliable LLM outputs with format guarantees.'},
+  {n:'prompt-engineering-dspy',c:'ai',d:'Build complex AI systems with declarative programming, optimize prompts automatically.',u:'Use when building multi-step AI pipelines that need systematic prompt optimization.'},
+  {n:'prompt-engineering-instructor',c:'ai',d:'Extract structured data from LLM responses with Pydantic validation.',u:'Use when building data extraction pipelines from unstructured text.'},
+  {n:'senior-prompt-engineer',c:'ai',d:'World-class prompt engineering for LLM optimization, structured outputs.',u:'Use when you need expert-level prompt design for any LLM task.'},
+  {n:'voice-ai-development',c:'ai',d:'Expert in building voice AI applications — real-time voice agents to voice features.',u:'Use when building voice interfaces, transcription pipelines, or speech synthesis features.'},
+  {n:'generate-image',c:'ai',d:'Generate or edit images using AI models (FLUX, Gemini).',u:'Use when you need AI-generated images in a workflow or want to create visual assets.'},
+  {n:'perplexity',c:'ai',d:'Web search and research using Perplexity AI.',u:'Use when you need up-to-date web information or deep research on a topic.'},
+  {n:'codex',c:'ai',d:'Run Codex CLI (codex exec, codex resume) or reference OpenAI Codex.',u:'Use when working with OpenAI Codex for code generation tasks.'},
+  // Marketing
+  {n:'marketing-psychology',c:'mkt',d:'Apply psychological principles, mental models, and behavioral science to marketing.',u:'Use when designing landing pages, pricing, onboarding flows, or any user-facing copy.'},
+  {n:'copywriting',c:'mkt',d:'Write, rewrite, or improve marketing copy for any page — landing pages, ads, emails.',u:'Use for writing conversion-focused copy for any marketing surface.'},
+  {n:'copy-editing',c:'mkt',d:'Edit, review, or improve existing marketing copy.',u:'Use when reviewing copy that already exists but needs refinement or a stronger voice.'},
+  {n:'content-creator',c:'mkt',d:'Create SEO-optimized marketing content with consistent brand voice.',u:'Use for blog posts, case studies, or content that needs both SEO value and brand alignment.'},
+  {n:'content-research-writer',c:'mkt',d:'Write high-quality content by conducting research and adding citations.',u:'Use for authoritative long-form content that needs fact-checking and source backing.'},
+  {n:'social-content',c:'mkt',d:'Create, schedule, or optimize social media content for multiple platforms.',u:'Use for creating platform-specific social posts (Twitter/X, LinkedIn, Instagram).'},
+  {n:'marketing-ideas',c:'mkt',d:'Generate marketing ideas, inspiration, or strategies for SaaS products.',u:'Use when brainstorming campaigns, GTM motions, or marketing experiments.'},
+  {n:'marketing-strategy-pmm',c:'mkt',d:'Product marketing, positioning, GTM strategy, and competitive intelligence.',u:'Use when defining product positioning, messaging frameworks, or ICP (Ideal Customer Profile).'},
+  {n:'marketing-demand-acquisition',c:'mkt',d:'Multi-channel demand generation, paid media optimization, SEO strategy.',u:'Use for growth strategy across paid, organic, and partnership channels.'},
+  {n:'executing-marketing-campaigns',c:'mkt',d:'Plan, create, and optimize marketing campaigns.',u:'Use for campaign planning, execution tracking, and performance analysis.'},
+  {n:'paid-ads',c:'mkt',d:'Help with paid advertising campaigns on Google Ads, Meta, LinkedIn.',u:'Use for ad copy creation, targeting strategy, and campaign structure.'},
+  {n:'launch-strategy',c:'mkt',d:'Plan a product launch, feature announcement, or release strategy.',u:'Use when planning any product launch — from pre-launch to post-launch.'},
+  {n:'meme-factory',c:'mkt',d:'Generate memes using the memegen.link API.',u:'Use for creating team memes, social content, or lighthearted marketing assets.'},
+  {n:'viral-generator-builder',c:'mkt',d:'Expert in building shareable generator tools that go viral.',u:'Use when you want to build a shareable interactive tool that generates leads.'},
+  {n:'humanizer',c:'mkt',d:'Remove signs of AI-generated writing from text.',u:'Use when AI-written content needs to sound more natural and human.'},
+  {n:'internal-comms',c:'mkt',d:'Write all kinds of internal communications.',u:'Use for writing team announcements, all-hands updates, or internal memos.'},
+  // SEO / CRO
+  {n:'seo-fundamentals',c:'seo',d:'SEO fundamentals, E-E-A-T, Core Web Vitals, and Google algorithm principles.',u:'Use as a reference when making SEO decisions or reviewing technical SEO architecture.'},
+  {n:'seo-audit',c:'seo',d:'Audit, review, or diagnose SEO issues on your site.',u:'Use when you want a comprehensive SEO health check of any website.'},
+  {n:'seo-optimizer',c:'seo',d:'SEO specialist for content strategy, technical SEO, keyword research.',u:'Use for active optimization work — keyword mapping, on-page optimization, schema markup.'},
+  {n:'programmatic-seo',c:'seo',d:'Create SEO-driven pages at scale using templates and data.',u:'Use when building a large SEO content strategy with templated, data-driven pages.'},
+  {n:'competitor-alternatives',c:'seo',d:'Create competitor comparison or alternative pages for SEO.',u:'Use when building "X vs Y" or "Best alternatives to X" SEO landing pages.'},
+  {n:'page-cro',c:'seo',d:'Optimize, improve, or increase conversions on marketing pages.',u:'Use for landing pages, pricing pages, or any page where conversion rate matters.'},
+  {n:'form-cro',c:'seo',d:'Optimize any form NOT signup/registration.',u:'Use for checkout forms, contact forms, survey forms that need higher completion rates.'},
+  {n:'onboarding-cro',c:'seo',d:'Optimize post-signup onboarding, user activation, first-run experience.',u:'Use when improving user activation rates or redesigning onboarding flows.'},
+  {n:'ab-test-setup',c:'seo',d:'Plan, design, or implement an A/B test or experiment.',u:'Use when you want to rigorously test a UX or copy hypothesis.'},
+  {n:'app-store-optimization',c:'seo',d:'Complete ASO toolkit for App Store listings.',u:'Use when optimizing App Store or Google Play listings for discoverability.'},
+  // Product
+  {n:'product-manager-toolkit',c:'prod',d:'Comprehensive toolkit for PMs including RICE prioritization, customer interview guides.',u:'Use for product planning, roadmap prioritization, and user research frameworks.'},
+  {n:'product-strategist',c:'prod',d:'Strategic product leadership toolkit for Head of Product.',u:'Use for OKR planning, product strategy documents, and board-level narratives.'},
+  {n:'agile-product-owner',c:'prod',d:'Agile product ownership toolkit for Senior PO.',u:'Use for sprint planning, backlog grooming, and user story writing.'},
+  {n:'game-changing-features',c:'prod',d:'Find 10x product opportunities and high-leverage improvements.',u:'Use during product discovery when you want to identify the highest-value features to build.'},
+  {n:'pricing-strategy',c:'prod',d:'Help with pricing decisions, packaging, or monetization strategy.',u:'Use when evaluating pricing models, tiers, or monetization experiments.'},
+  {n:'micro-saas-launcher',c:'prod',d:'Expert in launching small, focused SaaS products fast.',u:'Use when starting a new SaaS product from zero — fast, lean, indie approach.'},
+  {n:'personal-tool-builder',c:'prod',d:'Expert in building custom tools that solve your own problems first.',u:'Use when building internal tools or personal productivity apps.'},
+  {n:'screenshot-feature-extractor',c:'prod',d:'Analyze product screenshots to extract feature lists and development task cards.',u:'Use when reverse-engineering competitors or turning design mockups into dev tickets.'},
+  {n:'requirements-clarity',c:'prod',d:'Clarify ambiguous requirements through focused dialogue before implementation.',u:'Use at the start of any ambiguous feature request to align on scope before building.'},
+  {n:'ceo-advisor',c:'prod',d:'Executive leadership guidance for strategic decision-making.',u:'Use for high-level strategy, org design, or fundraising narrative questions.'},
+  // Engineering
+  {n:'tdd-workflow',c:'eng',d:'Enforces TDD (RED > GREEN > REFACTOR). Use when writing features, fixing bugs, or refactoring.',u:'Use for any feature implementation — write the test first, then implement.'},
+  {n:'senior-qa',c:'eng',d:'Comprehensive QA and testing skill for quality assurance, test automation.',u:'Use for setting up testing infrastructure, writing test plans, or reviewing test coverage.'},
+  {n:'security-review',c:'eng',d:'Use when adding authentication, handling user input, working with secrets.',u:'Use before any auth, payments, or data handling code reaches production.'},
+  {n:'docker-expert',c:'eng',d:'Docker containerization expert with deep knowledge of multi-stage builds.',u:'Use for writing Dockerfiles, docker-compose configs, or container optimization.'},
+  {n:'devops-iac-engineer',c:'eng',d:'Infrastructure as code using Terraform, Kubernetes, and cloud platforms.',u:'Use for cloud infrastructure setup, CI/CD pipeline design, or IaC authoring.'},
+  {n:'gh-fix-ci',c:'eng',d:'Inspect GitHub PR checks, pull failing GitHub Actions logs, fix code.',u:'Use when CI is failing — it fetches the logs and fixes the failing checks.'},
+  {n:'address-github-comments',c:'eng',d:'Address review comments on an open GitHub Pull Request.',u:'Use when you have a PR with pending review comments to address.'},
+  {n:'python-patterns',c:'eng',d:'Python development principles and decision-making. Framework selection, async patterns.',u:'Use when making architecture decisions in Python projects.'},
+  {n:'postgres-best-practices',c:'eng',d:'Postgres performance optimization and best practices.',u:'Use for query optimization, indexing strategy, or schema design in Postgres.'},
+  {n:'supabase-postgres-best-practices',c:'eng',d:'Postgres optimization with Supabase-specific patterns.',u:'Use for Supabase-specific features: RLS policies, edge functions, realtime.'},
+  {n:'graphql',c:'eng',d:'GraphQL — one endpoint, typed queries, exactly the data you need.',u:'Use when designing or implementing GraphQL APIs.'},
+  {n:'stripe-integration',c:'eng',d:'Payments, subscriptions, billing portal, webhooks, metered billing.',u:'Use for integrating Stripe in any web application.'},
+  {n:'using-git-worktrees',c:'eng',d:'Feature work isolation from current workspace.',u:'Use when starting a feature that needs to be isolated from your current changes.'},
+  {n:'i18n-localization',c:'eng',d:'Internationalization patterns. Detecting hardcoded strings, managing translations.',u:'Use when adding multi-language support or auditing for hardcoded user-facing strings.'},
+  {n:'feature-dev:feature-dev',c:'eng',d:'Guided feature development with codebase understanding and architecture focus.',u:'Use for any new feature — it first understands the codebase, then plans the implementation.'},
+  // Data / Docs
+  {n:'xlsx',c:'data',d:'Comprehensive spreadsheet creation, editing, and analysis.',u:'Use for creating or manipulating Excel/Google Sheets files programmatically.'},
+  {n:'excel-analysis',c:'data',d:'Analyze Excel spreadsheets, create pivot tables, generate charts.',u:'Use for data analysis tasks on Excel files.'},
+  {n:'pdf',c:'data',d:'PDF manipulation — extracting text, tables, creating new PDFs.',u:'Use for extracting data from PDFs or generating PDF reports.'},
+  {n:'docx',c:'data',d:'Document creation, editing, and analysis with tracked changes.',u:'Use for creating or manipulating Word documents.'},
+  {n:'pptx',c:'data',d:'Presentation creation, editing, and analysis.',u:'Use for creating or editing PowerPoint presentations.'},
+  {n:'pptx-posters',c:'data',d:'Create professional research posters in LaTeX.',u:'Use for academic or conference poster creation.'},
+  {n:'scientific-slides',c:'data',d:'Build slide decks for research talks.',u:'Use for academic presentation design with figures, equations, and citations.'},
+  {n:'plotly',c:'data',d:'Interactive scientific and statistical data visualization.',u:'Use for creating interactive charts and data visualizations in Python.'},
+  {n:'markitdown',c:'data',d:'Convert files and office documents to Markdown.',u:'Use for converting PDF, DOCX, PPTX, XLSX to Markdown for further processing.'},
+  {n:'market-research-reports',c:'data',d:'Generate comprehensive market research reports (50+ pages).',u:'Use when you need consultant-quality market analysis for a sector or product.'},
+  {n:'literature-review',c:'data',d:'Conduct comprehensive, systematic literature reviews.',u:'Use for academic research requiring multiple database searches and synthesis.'},
+  {n:'meeting-insights-analyzer',c:'data',d:'Analyze meeting transcripts to uncover behavioral patterns and action items.',u:'Use after meetings to extract decisions, action items, and behavioral insights.'},
+  // Obsidian
+  {n:'obsidian-markdown',c:'obs',d:'Create and edit Obsidian Flavored Markdown with wikilinks, callouts, properties.',u:'Use when creating notes, MOCs, or any Obsidian-specific markdown content.'},
+  {n:'obsidian-bases',c:'obs',d:'Create and edit Obsidian Bases (.base files) with views and filters.',u:'Use for building database-like views within Obsidian.'},
+  {n:'obsidian-canvas-creator',c:'obs',d:'Create Obsidian Canvas files — MindMap and freeform layouts.',u:'Use for visual thinking and mind mapping in Obsidian.'},
+  {n:'obsidian-clipper-template-creator',c:'obs',d:'Guide for creating Obsidian Web Clipper templates.',u:'Use when you want to clip web content in a structured, templated format.'},
+  {n:'notebooklm',c:'obs',d:'Query Google NotebookLM notebooks from Claude Code.',u:'Use to search and extract information from your NotebookLM knowledge bases.'},
+  {n:'ship-learn-next',c:'obs',d:'Transform learning content into actionable next steps.',u:'Use with YouTube transcripts or articles to convert passive learning into action plans.'},
+  // Comms / Research
+  {n:'professional-communication',c:'comms',d:'Technical communication for developers — emails, updates, PR descriptions.',u:'Use for writing any technical communication that needs to be clear and professional.'},
+  {n:'feedback-mastery',c:'comms',d:'Navigate difficult conversations and deliver constructive feedback.',u:'Use before any difficult performance discussion or when giving critical feedback.'},
+  {n:'difficult-workplace-conversations',c:'comms',d:'Structured approach to workplace conflicts and performance discussions.',u:'Use when preparing for a challenging workplace conversation.'},
+  {n:'deep-research',c:'comms',d:'Comprehensive research with parallel subagent search and source triangulation.',u:'Use when you need thorough, sourced research on a complex topic.'},
+  {n:'research-engineer',c:'comms',d:'Uncompromising Academic Research Engineer with scientific rigor.',u:'Use for research tasks requiring academic standards and rigorous methodology.'},
+  {n:'scientific-critical-thinking',c:'comms',d:'Evaluate research rigor. Assess methodology, experimental design, statistical validity.',u:'Use when evaluating research papers or claims that need critical analysis.'},
+  {n:'hypothesis-generation',c:'comms',d:'Generate testable hypotheses from observations.',u:'Use during product discovery or scientific investigation to structure experiments.'},
+  {n:'writing-clearly-and-concisely',c:'comms',d:'Write prose humans will read — documentation, commit messages, error messages.',u:'Use for any technical writing that needs clarity and conciseness.'},
+  {n:'doc-coauthoring',c:'comms',d:'Structured workflow for co-authoring documentation.',u:'Use when writing docs collaboratively or following a structured documentation process.'},
+  {n:'quality-documentation-manager',c:'comms',d:'Senior Quality Documentation Manager for comprehensive documentation control.',u:'Use for establishing documentation standards or auditing existing documentation.'},
+  // Design
+  {n:'mermaid-visualizer',c:'design',d:'Transform text content into professional Mermaid diagrams.',u:'Use for creating architecture diagrams, flowcharts, or sequence diagrams from descriptions.'},
+  {n:'mermaid-diagram-specialist',c:'design',d:'Mermaid specialist for flowcharts, sequence diagrams, ERDs.',u:'Use for complex Mermaid diagram creation with advanced features.'},
+  {n:'excalidraw-diagram',c:'design',d:'Generate Excalidraw diagrams from text content.',u:'Use for creating hand-drawn style diagrams in Obsidian or as standalone files.'},
+  {n:'theme-factory',c:'design',d:'Toolkit for styling artifacts with a theme — slides, docs, reports.',u:'Use when you want a consistent visual theme applied to any document or presentation.'},
+  {n:'infographic-gen',c:'design',d:'Generate professional infographics using Gemini image generation.',u:'Use for creating visual data stories or summary infographics.'},
+  {n:'brand-guidelines',c:'design',d:"Applies Anthropic's official brand colors and typography.",u:'Use when creating Anthropic-branded materials.'},
+  {n:'ux-researcher-designer',c:'design',d:'UX research and design toolkit for Senior UX Designer/Researcher.',u:'Use for user research planning, usability testing, or UX audit.'},
+  {n:'cto-advisor',c:'design',d:'Technical leadership guidance for engineering teams and architecture decisions.',u:'Use for engineering strategy, team structure, or technical roadmap decisions.'},
+  // Bots / Integrations
+  {n:'slack-bot-builder',c:'bots',d:'Build Slack apps using the Bolt framework across Python, JavaScript, and Java.',u:'Use for building any Slack bot or app that needs event handling, commands, or modals.'},
+  {n:'telegram-bot-builder',c:'bots',d:'Expert in building Telegram bots that solve real problems.',u:'Use for building Telegram bots with commands, keyboards, and inline queries.'},
+  {n:'telegram-mini-app',c:'bots',d:'Expert in building Telegram Mini Apps — web apps inside Telegram.',u:'Use for building web apps that run inside the Telegram interface.'},
+  {n:'browser-extension-builder',c:'bots',d:'Expert in building browser extensions — Chrome, Firefox, and cross-browser.',u:'Use for building browser extensions with content scripts, background workers, and popups.'},
+  {n:'slack-gif-creator',c:'bots',d:'Toolkit for creating animated GIFs optimized for Slack.',u:'Use for creating short animated GIFs for Slack reactions or demos.'},
+  {n:'zapier-workflows',c:'bots',d:'Manage and trigger pre-built Zapier workflows.',u:'Use when connecting apps via Zapier automations.'},
+  // Other
+  {n:'linear',c:'other',d:'Manage issues, projects & team workflows in Linear.',u:'Use to read, create, update, or close Linear issues without leaving Claude Code.'},
+  {n:'video-downloader',c:'other',d:'Downloads videos from YouTube and other platforms.',u:'Use when you need to download a video for offline editing or analysis.'},
+  {n:'file-organizer',c:'other',d:'Intelligently organizes files and folders by understanding context.',u:'Use to clean up directories, find duplicates, or reorganize project files.'},
+  {n:'naming-analyzer',c:'other',d:'Suggest better variable, function, and class names based on context.',u:'Use when reviewing code for naming clarity or when refactoring for readability.'},
+  {n:'domain-name-brainstormer',c:'other',d:'Generates creative domain name ideas and checks availability.',u:'Use when starting a new project and need a domain name.'},
+  {n:'lead-research-assistant',c:'other',d:'Identifies high-quality leads for your product or service.',u:'Use when doing outbound prospecting or building a lead list.'},
+  {n:'competitive-ads-extractor',c:'other',d:'Extracts and analyzes competitors ads from ad libraries.',u:'Use for competitive intelligence on paid advertising strategies.'},
+  {n:'game-development',c:'other',d:'Game development orchestrator. Routes to platform-specific skills.',u:'Use when starting a game project — it selects the right platform-specific guidance.'},
+  {n:'develop-web-game',c:'other',d:'Use when Codex is building or iterating on a web game (HTML/JS).',u:'Use for iterating on web-based games with a reliable feedback loop.'},
+  {n:'keybindings-help',c:'other',d:'Customize keyboard shortcuts and add chord bindings in Claude Code.',u:'Use when setting up or modifying Claude Code keyboard shortcuts.'},
+];
+
+const CATS=[
+  {id:'all',  label:'All',         color:'#e6edf3'},
+  {id:'cc',   label:'Claude Code', color:'#bc8cff'},
+  {id:'fe',   label:'Frontend',    color:'#58a6ff'},
+  {id:'ai',   label:'AI / ML',     color:'#3fb950'},
+  {id:'mkt',  label:'Marketing',   color:'#e3b341'},
+  {id:'seo',  label:'SEO / CRO',   color:'#f0883e'},
+  {id:'prod', label:'Product',     color:'#56d364'},
+  {id:'eng',  label:'Engineering', color:'#79c0ff'},
+  {id:'data', label:'Data / Docs', color:'#ffa657'},
+  {id:'obs',  label:'Obsidian',    color:'#a5d6ff'},
+  {id:'comms',label:'Comms',       color:'#ff7b72'},
+  {id:'design',label:'Design',     color:'#d2a8ff'},
+  {id:'bots', label:'Bots',        color:'#ffa198'},
+  {id:'other',label:'Other',       color:'#8b949e'},
+];
+
+const HOOKS_DATA=[
+  {event:'SessionStart',color:'#3fb950',stageId:'ss',hooks:[
+    {name:'session-welcome',cmd:'bash ~/.claude/hooks/session-welcome.sh',detail:'Prints a welcome message with the current date, active git branch, and project info. Sets the context for the session. Also clears stale tmp files from previous sessions.',why:'Gives every session a consistent starting state and orientation.'},
+  ]},
+  {event:'PreToolUse',color:'#58a6ff',stageId:'pre',hooks:[
+    {name:'security-guard',cmd:'bash ~/.claude/hooks/security-guard.sh',detail:'Blocks tool calls that would expose secrets (scans for API keys in file writes), write to forbidden system paths, or execute commands known to be destructive (rm -rf /, DROP DATABASE, etc.). Returns exit code 1 to block the tool call.',why:'Last line of defense before destructive operations happen. Runs BEFORE the tool executes so nothing bad can happen.'},
+    {name:'format-guard',cmd:'bash ~/.claude/hooks/format-guard.sh',detail:'Validates that Write/Edit tool calls on .ts, .tsx, .js, .py files follow project formatting rules. Checks for obvious violations like trailing whitespace, mixed tabs/spaces.',why:'Prevents formatting violations from entering the codebase before they happen.'},
+    {name:'port-kill-guard',cmd:'bash ~/.claude/hooks/port-kill-guard.sh',detail:'Intercepts Bash calls that would kill processes on ports 3000 or 8000. If found, returns a block signal so Claude asks for user confirmation first.',why:"Prevents Claude from accidentally killing your dev server mid-session."},
+    {name:'read-before-write',cmd:'bash ~/.claude/hooks/read-before-write.sh',detail:'Checks if a Write tool call is targeting an existing file that has not been Read in this session. If so, blocks and requires a Read first.',why:'Prevents Claude from overwriting files with unseen content — a common cause of accidental data loss.'},
+    {name:'git-safety',cmd:'bash ~/.claude/hooks/git-safety.sh',detail:'Blocks destructive git commands: git push --force to main/master, git reset --hard, git clean -f, git branch -D on protected branches. Returns a descriptive error message.',why:'Git operations that destroy history or data are irreversible. This hook catches them before they run.'},
+  ]},
+  {event:'PostToolUse',color:'#e3b341',stageId:'post',hooks:[
+    {name:'context-monitor',cmd:'bash ~/.claude/hooks/context-monitor.sh',detail:'Fires on Edit|Write|Bash tool calls. Reads context_window.used_percentage from the JSON input passed to the hook. Prints a warning when context hits 50%, 60%, and 75%. This is the hook you see firing in your sessions.',why:'Context limits sneak up fast in long coding sessions. Early warnings let you /compact before losing the thread.'},
+    {name:'auto-format',cmd:'bash ~/.claude/hooks/auto-format.sh',detail:'After Write/Edit on .ts/.tsx/.js files, runs prettier. After .py files, runs black. Outputs the formatted content back to stdout so Claude can see what changed.',why:'Keeps code style consistent without requiring manual formatting steps.'},
+    {name:'write-logger',cmd:'bash ~/.claude/hooks/write-logger.sh',detail:'Appends an audit log entry to ~/.claude/logs/writes.log: timestamp, tool name, file path, and operation. Useful for session replays and debugging.',why:'Creates a full audit trail of every file Claude touches. Invaluable when debugging why something changed.'},
+    {name:'lint-check',cmd:'bash ~/.claude/hooks/lint-check.sh',detail:'Runs ESLint on .ts/.tsx/.js files after edits. Outputs issues as JSON. Claude can read this output and fix lint errors proactively.',why:'Catches lint errors immediately rather than waiting for the next CI run.'},
+    {name:'test-watcher',cmd:'bash ~/.claude/hooks/test-watcher.sh',detail:'After editing test files (*spec*, *test*), triggers the related test suite. Reports pass/fail summary to stdout so Claude knows if tests are green.',why:'Closes the TDD feedback loop automatically — write test, hook runs it, see result instantly.'},
+  ]},
+  {event:'Notification',color:'#bc8cff',stageId:'notif',hooks:[
+    {name:'bell-notify',cmd:'bash ~/.claude/hooks/bell-notify.sh',detail:'Plays a macOS system sound (afplay) or sends an osascript notification when Claude Code completes a long-running task. Subject line appears in macOS notification center.',why:'Long agentic tasks can take 5-15 minutes. This hook lets you step away and come back when done.'},
+  ]},
+  {event:'Stop',color:'#f85149',stageId:'stop',hooks:[
+    {name:'session-summary',cmd:'bash ~/.claude/hooks/session-summary.sh',detail:'On session end, reads ~/.claude/logs/writes.log for this session, counts files changed, commands run, and appends a brief summary to ~/.claude/logs/sessions.log.',why:'Builds a searchable history of what was done in each session for later reference.'},
+    {name:'changelog-reminder',cmd:'bash ~/.claude/hooks/changelog-reminder.sh',detail:'Checks if any files in known project dirs (aingel-eq-ops, jasonemermd) were modified during this session. If so, prints a reminder to update the Obsidian changelog.',why:'CLAUDE.md requires changelog updates after every project session. This hook makes sure you never forget.'},
+  ]},
+  {event:'PreCompact',color:'#ffa657',stageId:'compact',hooks:[
+    {name:'pre-compact-backup',cmd:'bash ~/.claude/hooks/pre-compact-backup.sh',detail:'Saves the full session transcript to ~/.claude/compact-backups/YYYY-MM-DD-HH-MM.jsonl before compaction. Logs the event to ~/.claude/logs/compactions.log. Works for both manual (/compact) and automatic compaction.',why:'Compaction permanently removes context. This hook ensures you can always retrieve what was discussed before the compact.'},
+  ]},
+];
+
+const MCPS_DATA=[
+  {group:'Productivity & Communication',items:[
+    {icon:'💬',name:'slack-local',desc:'Post messages, read channel history, reply to threads, add reactions, get user profiles.',src:'~/.mcp.json',tools:'slack_post_message, slack_get_channel_history, slack_reply_to_thread, slack_add_reaction, slack_get_users',docs:'https://api.slack.com/docs',config:'Configured with SLACK_BOT_TOKEN env var. Works with workspace T06CVPGLSCU.'},
+    {icon:'📝',name:'obsidian',desc:'Read and write notes, search, manage tags, get vault stats, update frontmatter.',src:'~/.mcp.json',tools:'read_note, write_note, patch_note, search_notes, manage_tags',docs:'https://obsidian.md',config:'Points to ~/Desktop/04_Documents/Notes/second-brain-obsidian/ (v2 vault layout).'},
+    {icon:'📋',name:'jira',desc:'Read/create/update/transition Jira tickets. Search with JQL. Manage sprints and boards.',src:'~/.mcp.json',tools:'get-issue, create-issue, search-issues, transition-issue, add-comment, get-sprints',docs:'https://developer.atlassian.com/cloud/jira/platform/rest/v3/',config:'Workspace: krazimo.atlassian.net. MCP patched for POST /search/jql at ~/.claude/mcp-servers/mcp-jira-server/'},
+    {icon:'🔲',name:'linear',desc:'Manage issues, projects, cycles, and team workflows in Linear.',src:'plugin',tools:'list_issues, create_issue, update_issue, list_projects',docs:'https://linear.app/docs/api',config:'Loaded via Linear plugin. Requires LINEAR_API_KEY env var.'},
+  ]},
+  {group:'Browser & Visual',items:[
+    {icon:'🌐',name:'browser-tools',desc:'Console logs, network requests, screenshots, accessibility audits, performance audits via Chrome DevTools.',src:'~/.mcp.json',tools:'takeScreenshot, getConsoleLogs, getNetworkErrors, runAccessibilityAudit, runPerformanceAudit',docs:'https://github.com/AgentDeskAI/browser-tools-mcp',config:'Connects to Chrome DevTools Protocol. Chrome must be running with remote debugging enabled.'},
+    {icon:'✏️',name:'excalidraw',desc:'Create and edit Excalidraw diagrams — elements, groups, alignment, distribution.',src:'~/.mcp.json',tools:'create_element, update_element, query_elements, group_elements, align_elements',docs:'https://excalidraw.com/',config:'Local Excalidraw MCP server. Used for whiteboarding architecture and flows during planning.'},
+    {icon:'🕶',name:'chrome-devtools',desc:'Advanced Chrome DevTools — navigate pages, click, fill forms, take screenshots, evaluate JS.',src:'~/.mcp.json',tools:'navigate_page, click, fill, take_screenshot, evaluate_script, list_network_requests',docs:'https://github.com/dmontagu/chrome-devtools-mcp',config:'Direct Chrome DevTools Protocol access for automation tasks.'},
+  ]},
+  {group:'Data & Search',items:[
+    {icon:'🗄',name:'supabase',desc:'Full Supabase access — execute SQL, list tables, manage migrations, deploy edge functions, get logs.',src:'~/.mcp.json',tools:'execute_sql, list_tables, apply_migration, deploy_edge_function, get_logs',docs:'https://supabase.com/docs/guides/getting-started/mcp',config:'Configured with SUPABASE_ACCESS_TOKEN. Access to all projects under your Supabase org.'},
+    {icon:'🔍',name:'grok-search',desc:'Web search and fetch using Grok (xAI) API. Supports model switching and built-in tools toggle.',src:'~/.mcp.json',tools:'web_search, web_fetch, get_config_info, switch_model',docs:'https://docs.x.ai/docs',config:'Requires GROK_API_KEY (XAI_API_KEY). Uses grok-2 by default.'},
+    {icon:'🕷',name:'firecrawl',desc:'Web scraping and crawling at scale. Scrape, map, search, extract structured data from any URL.',src:'~/.mcp.json',tools:'firecrawl_scrape, firecrawl_crawl, firecrawl_search, firecrawl_extract',docs:'https://docs.firecrawl.dev/',config:'Requires FIRECRAWL_API_KEY env var. Converts web pages to clean Markdown.'},
+  ]},
+  {group:'Development Tools',items:[
+    {icon:'🐙',name:'github',desc:'GitHub API access — repos, PRs, issues, code search, file operations, branch management.',src:'plugin',tools:'create_issue, create_pull_request, search_code, get_file_contents, push_files',docs:'https://github.com/github/github-mcp-server',config:'Requires GITHUB_PERSONAL_ACCESS_TOKEN. Active account: VedanthB (personal).'},
+    {icon:'📚',name:'context7',desc:'Up-to-date library documentation and code examples for any framework or package.',src:'plugin',tools:'resolve-library-id, query-docs',docs:'https://context7.com/',config:'Loaded via context7 plugin. No API key needed.'},
+    {icon:'🧠',name:'memory',desc:'Persistent knowledge graph memory across sessions. Store entities, relations, and observations.',src:'plugin',tools:'create_entities, add_observations, search_nodes, open_nodes',docs:'https://github.com/modelcontextprotocol/servers/tree/main/src/memory',config:'Stores a knowledge graph in ~/.claude/memory/ by default.'},
+    {icon:'🪡',name:'stitch',desc:'Multi-model AI stitching — chain models together for complex workflows.',src:'plugin',tools:'stitch_models, chain_prompts',docs:'https://stitch.ai/',config:'Loaded via stitch plugin.'},
+  ]},
+  {group:'AI & UI Generation',items:[
+    {icon:'🪄',name:'21st-dev-magic',desc:'Magic UI component generation — turn text descriptions into polished React/Tailwind components.',src:'plugin',tools:'generate_component, search_components',docs:'https://21st.dev/',config:'Requires 21ST_DEV_API_KEY. Loaded via 21st-dev-magic plugin.'},
+    {icon:'🤖',name:'claude-in-chrome',desc:'Control Chrome browser tabs from Claude Code — navigate, click, type, read page content.',src:'plugin',tools:'navigate, computer, find, read_page, javascript_tool',docs:'https://github.com/anthropics/claude-in-chrome',config:'Loaded via claude-in-chrome plugin. Chrome extension must be installed.'},
+  ]},
+];
+
+// GRAPH NODES
+const NODES=[
+  {id:'claude',x:420,y:280,r:28,col:'#3fb950',label:'Claude Code',type:'core'},
+  {id:'work',  x:200,y:140,r:19,col:'#58a6ff',label:'Work Profile', type:'profile',pKey:'work'},
+  {id:'p100',  x:200,y:280,r:19,col:'#3fb950',label:'P100 ★', type:'profile',pKey:'p100'},
+  {id:'p200',  x:200,y:420,r:19,col:'#e3b341',label:'P200', type:'profile',pKey:'p200'},
+  {id:'skills',x:600,y:100,r:22,col:'#bc8cff',label:'Skills 216', type:'skills-parent'},
+  {id:'hooks', x:650,y:280,r:22,col:'#e3b341',label:'Hooks 15',   type:'hooks-parent'},
+  {id:'mcps',  x:600,y:460,r:22,col:'#f85149',label:'MCPs 15',    type:'mcps-parent'},
+  {id:'memory',x:420,y:470,r:17,col:'#56d364',label:'Memory',     type:'memory'},
+  {id:'plugins',x:310,y:80,r:17,col:'#ffa657',label:'Plugins 13', type:'plugins'},
+  // Skill category sub-nodes
+  {id:'sc-cc', x:700,y:45, r:11,col:'#bc8cff',label:'Claude Code', type:'skills-cat',catId:'cc'},
+  {id:'sc-fe', x:720,y:110,r:11,col:'#58a6ff',label:'Frontend',   type:'skills-cat',catId:'fe'},
+  {id:'sc-ai', x:700,y:175,r:11,col:'#3fb950',label:'AI / ML',    type:'skills-cat',catId:'ai'},
+  {id:'sc-mkt',x:650,y:30, r:11,col:'#e3b341',label:'Marketing',  type:'skills-cat',catId:'mkt'},
+  // Hook stage sub-nodes
+  {id:'hs-ss',  x:740,y:230,r:9,col:'#3fb950',label:'SessionStart', type:'hooks-stage',stageIdx:0},
+  {id:'hs-pre', x:760,y:275,r:9,col:'#58a6ff',label:'PreToolUse',  type:'hooks-stage',stageIdx:1},
+  {id:'hs-post',x:760,y:320,r:9,col:'#e3b341',label:'PostToolUse', type:'hooks-stage',stageIdx:2},
+  {id:'hs-stop',x:730,y:370,r:9,col:'#f85149',label:'Stop',        type:'hooks-stage',stageIdx:4},
+  // MCP nodes
+  {id:'mc-db',  x:660,y:490,r:9,col:'#f85149',label:'supabase',  type:'mcp-node',mcpName:'supabase'},
+  {id:'mc-sl',  x:610,y:520,r:9,col:'#f85149',label:'slack',     type:'mcp-node',mcpName:'slack-local'},
+  {id:'mc-gh',  x:660,y:540,r:9,col:'#f85149',label:'github',    type:'mcp-node',mcpName:'github'},
+];
+const EDGES=[
+  ['claude','work'],['claude','p100'],['claude','p200'],
+  ['claude','skills'],['claude','hooks'],['claude','mcps'],['claude','memory'],['claude','plugins'],
+  ['work','plugins'],['p100','plugins'],['p200','plugins'],
+  ['skills','sc-cc'],['skills','sc-fe'],['skills','sc-ai'],['skills','sc-mkt'],
+  ['hooks','hs-ss'],['hooks','hs-pre'],['hooks','hs-post'],['hooks','hs-stop'],
+  ['mcps','mc-db'],['mcps','mc-sl'],['mcps','mc-gh'],
+];
+
+const PROFILE_INFO={
+  work:{title:'Claude-Work',col:'#58a6ff',email:'vedanth@krazimo.com',dir:'~/.claude/',purpose:'Krazimo client work — AINGEL EQ-Ops and JasonEmerMD.',created:'~Feb 2024',projects:['AINGEL EQ-Ops (aingeleq.krazimo.com)','JasonEmerMD (jasonemermd.com)'],cmd:'claude',devCmd:'lsof -i :3000 -t\n# If clear — AINGEL:\ncd ~/Documents/GitHub-Work/aingel-eq-ops && pnpm dev\n# Or JasonEmerMD:\ncd ~/Documents/GitHub-Work/jasonemermd && pnpm dev'},
+  p100:{title:'Claude-P100 ★',col:'#3fb950',email:'vedanthbora12@gmail.com',dir:'~/.claude-personal-100/',purpose:'Secondary personal profile. Created Feb 2026. Current active session.',created:'Feb 2026',projects:['Personal projects','claude-workflow-explorer'],cmd:'CLAUDE_CONFIG_DIR=~/.claude-personal-100 claude',devCmd:'lsof -i :3000 -t\n# If clear:\nnpm run dev  # or pnpm dev'},
+  p200:{title:'Claude-P200',col:'#e3b341',email:'vedanthbora@gmail.com',dir:'~/.claude-personal-200/',purpose:'Primary personal profile. Original account from Feb 2024.',created:'Feb 2024',projects:['Personal projects','OpenClaw','BansuriNotes'],cmd:'CLAUDE_CONFIG_DIR=~/.claude-personal-200 claude',devCmd:'lsof -i :3000 -t\n# If clear:\nnpm run dev  # or pnpm dev'},
+};
+
+// ============================================================
+// GRAPH
+// ============================================================
+function initGraph(){
+  const svg=document.getElementById('graphSvg');
+  const vp=document.getElementById('viewport');
+  let tx=0,ty=0,sc=1,drag=false,sx,sy;
+  EDGES.forEach(([a,b])=>{
+    const na=NODES.find(n=>n.id===a),nb=NODES.find(n=>n.id===b);
+    if(!na||!nb)return;
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',na.x);l.setAttribute('y1',na.y);l.setAttribute('x2',nb.x);l.setAttribute('y2',nb.y);
+    l.setAttribute('stroke','#21262d');l.setAttribute('stroke-width','1.5');
+    vp.appendChild(l);
+  });
+  NODES.forEach(n=>{
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.style.cursor='pointer';
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',n.x);c.setAttribute('cy',n.y);c.setAttribute('r',n.r);
+    c.setAttribute('fill',n.col+'18');c.setAttribute('stroke',n.col);c.setAttribute('stroke-width','2');
+    c.setAttribute('id','nc-'+n.id);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',n.x);t.setAttribute('y',n.y+n.r+13);
+    t.setAttribute('fill','#8b949e');t.setAttribute('font-size','10');t.setAttribute('text-anchor','middle');t.setAttribute('pointer-events','none');
+    t.textContent=n.label;
+    g.appendChild(c);g.appendChild(t);
+    g.addEventListener('click',()=>showNode(n.id));
+    vp.appendChild(g);
+  });
+  svg.addEventListener('mousedown',e=>{drag=true;sx=e.clientX-tx;sy=e.clientY-ty;});
+  window.addEventListener('mousemove',e=>{if(!drag)return;tx=e.clientX-sx;ty=e.clientY-sy;vp.setAttribute('transform',`translate(${tx},${ty}) scale(${sc})`);});
+  window.addEventListener('mouseup',()=>drag=false);
+  svg.addEventListener('wheel',e=>{e.preventDefault();sc=Math.max(.3,Math.min(3,sc-e.deltaY*.001));vp.setAttribute('transform',`translate(${tx},${ty}) scale(${sc})`);},{passive:false});
+}
+
+function selectNode(id){
+  document.querySelectorAll('[id^="nc-"]').forEach(c=>{c.setAttribute('stroke-width','2');c.removeAttribute('filter');});
+  const n=NODES.find(nd=>nd.id===id);
+  const nc=document.getElementById('nc-'+id);
+  if(nc&&n){nc.setAttribute('stroke-width','4');nc.setAttribute('filter',`drop-shadow(0 0 8px ${n.col})`);}
+}
+
+function showNode(id){
+  const n=NODES.find(nd=>nd.id===id);if(!n)return;
+  selectNode(id);
+  const dp=document.getElementById('detailPanel');
+  switch(n.type){
+    case 'profile': dp.innerHTML=renderProfileSidebar(n.pKey); break;
+    case 'skills-parent': dp.innerHTML=renderSkillsParentSidebar(); break;
+    case 'skills-cat': dp.innerHTML=renderSkillsCatSidebar(n.catId); break;
+    case 'hooks-parent': dp.innerHTML=renderHooksParentSidebar(); break;
+    case 'hooks-stage': dp.innerHTML=renderHooksStageSidebar(n.stageIdx); break;
+    case 'mcps-parent': dp.innerHTML=renderMCPsParentSidebar(); break;
+    case 'mcp-node': dp.innerHTML=renderMCPNodeSidebar(n.mcpName); break;
+    case 'memory': dp.innerHTML=renderMemorySidebar(); break;
+    case 'plugins': dp.innerHTML=renderPluginsSidebar(); break;
+    default: dp.innerHTML=renderCoreSidebar(); break;
+  }
+}
+
+function renderCoreSidebar(){
+  return `<h3 style="color:#3fb950;margin-bottom:10px;">Claude Code</h3>
+  <p style="font-size:12px;color:#8b949e;line-height:1.8;">Central AI coding assistant. 3 profiles share a unified infrastructure: 216 skills, 15 MCPs, 15 hook groups, and a project-scoped memory system.</p>
+  <div style="margin-top:14px;"><div style="font-size:11px;color:#8b949e;text-transform:uppercase;font-weight:700;margin-bottom:8px;">Quick Stats</div>
+  <div class="dp-skill-row"><span style="color:#bc8cff;">Skills</span><span style="margin-left:auto;color:#e6edf3;">216</span></div>
+  <div class="dp-skill-row"><span style="color:#e3b341;">Hook groups</span><span style="margin-left:auto;color:#e6edf3;">15</span></div>
+  <div class="dp-skill-row"><span style="color:#f85149;">MCP servers</span><span style="margin-left:auto;color:#e6edf3;">15</span></div>
+  <div class="dp-skill-row"><span style="color:#ffa657;">Plugins</span><span style="margin-left:auto;color:#e6edf3;">13</span></div>
+  <div class="dp-skill-row"><span style="color:#56d364;">Profiles</span><span style="margin-left:auto;color:#e6edf3;">3</span></div>
+  </div>`;
+}
+
+function renderProfileSidebar(pKey){
+  const p=PROFILE_INFO[pKey];if(!p)return '';
+  return `<h3 style="color:${p.col};margin-bottom:6px;">${p.title}</h3>
+  <div style="font-size:11px;color:#8b949e;margin-bottom:12px;">${p.email}</div>
+  <div class="cmd-block" style="margin-bottom:10px;"><div style="font-size:10px;color:#8b949e;margin-bottom:3px;">Directory</div><div class="cmd-text" style="color:#e6edf3;">${p.dir}</div></div>
+  <p style="font-size:12px;color:#8b949e;line-height:1.6;margin-bottom:12px;">${p.purpose}</p>
+  <div style="font-size:11px;color:#8b949e;text-transform:uppercase;font-weight:700;margin-bottom:6px;">Active Projects</div>
+  ${p.projects.map(pr=>`<div class="dp-skill-row">&#x2022; ${pr}</div>`).join('')}
+  <div style="font-size:11px;color:#8b949e;text-transform:uppercase;font-weight:700;margin-top:12px;margin-bottom:6px;">Launch Claude</div>
+  <div class="cmd-block"><div class="cmd-text">${p.cmd}</div></div>
+  <div style="font-size:11px;color:#8b949e;text-transform:uppercase;font-weight:700;margin-top:10px;margin-bottom:6px;">Dev Server</div>
+  <div class="cmd-block"><div class="cmd-text">${p.devCmd}</div></div>
+  <div style="margin-top:10px;"><button class="btn btn-primary" onclick="goToTab('profiles')">View full profile &#x2192;</button></div>`;
+}
+
+function renderSkillsParentSidebar(){
+  const total=SKILLS.length;
+  const catHtml=CATS.filter(c=>c.id!=='all').map(cat=>{
+    const cnt=SKILLS.filter(s=>s.c===cat.id).length;
+    return `<div class="dp-skill-row" onclick="showSkillCat('${cat.id}')" style="cursor:pointer;">
+      <span style="width:8px;height:8px;border-radius:50%;background:${cat.color};display:inline-block;flex-shrink:0;"></span>
+      <span style="color:${cat.color};">${cat.label}</span>
+      <span style="margin-left:auto;color:#e6edf3;">${cnt}</span>
+    </div>`;
+  }).join('');
+  return `<h3 style="color:#bc8cff;margin-bottom:6px;">Skills — ${total} total</h3>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">Click a category to see skills, or <span class="btn btn-primary" style="display:inline-block;cursor:pointer;padding:2px 8px;" onclick="goToTab('skills')">View all &#x2192;</span></p>
+  <div class="dp-scroll">${catHtml}</div>`;
+}
+
+function showSkillCat(catId){
+  const node=NODES.find(n=>n.type==='skills-cat'&&n.catId===catId);
+  if(node)selectNode(node.id);
+  document.getElementById('detailPanel').innerHTML=renderSkillsCatSidebar(catId);
+}
+
+function renderSkillsCatSidebar(catId){
+  const cat=CATS.find(c=>c.id===catId)||{color:'#8b949e',label:catId};
+  const skills=SKILLS.filter(s=>s.c===catId);
+  const rows=skills.map(s=>`<div class="dp-skill-row" onclick="openSkillModal('${s.n.replace(/'/g,"\\'")}')">
+    <span style="color:#e6edf3;">${s.n}</span>
+    <span style="color:#58a6ff;margin-left:auto;font-size:10px;">&#x2139;</span>
+  </div>`).join('');
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <button class="btn" onclick="showNode('skills')" style="padding:2px 8px;font-size:10px;">&#x2190; Back</button>
+    <h3 style="color:${cat.color};margin-bottom:0;">${cat.label}</h3>
+  </div>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">${skills.length} skills — click any to see details</p>
+  <div class="dp-scroll">${rows}</div>
+  <div style="margin-top:10px;"><button class="btn btn-primary" onclick="goToTab('skills');setTimeout(()=>{setActiveCat('${catId}');},50)">View in Skills tab &#x2192;</button></div>`;
+}
+
+function renderHooksParentSidebar(){
+  const stageHtml=HOOKS_DATA.map((s,i)=>`<div class="dp-hook-row" onclick="showHooksStage(${i})">
+    <div class="dp-hook-name" style="color:${s.color};">${s.event}</div>
+    <div class="dp-hook-cmd">${s.hooks.length} hook${s.hooks.length>1?'s':''}</div>
+  </div>`).join('');
+  return `<h3 style="color:#e3b341;margin-bottom:6px;">Hooks — 15 groups</h3>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">Click a lifecycle stage to see hooks, or <span class="btn btn-primary" style="display:inline-block;cursor:pointer;padding:2px 8px;" onclick="goToTab('hooks')">Full timeline &#x2192;</span></p>
+  <div>${stageHtml}</div>
+  <div style="margin-top:12px;font-size:11px;color:#8b949e;line-height:1.6;">Hooks run outside the AI context window — they cannot be overridden by prompts and fire even when context is full.</div>`;
+}
+
+function showHooksStage(idx){
+  const node=NODES.find(n=>n.type==='hooks-stage'&&n.stageIdx===idx);
+  if(node)selectNode(node.id);
+  document.getElementById('detailPanel').innerHTML=renderHooksStageSidebar(idx);
+}
+
+function renderHooksStageSidebar(idx){
+  const stage=HOOKS_DATA[idx];if(!stage)return '';
+  const rows=stage.hooks.map(h=>`<div class="dp-hook-row" onclick="openHookModal(${idx},'${h.name.replace(/'/g,"\\'")}')">
+    <div class="dp-hook-name">${h.name}</div>
+    <div class="dp-hook-cmd">${h.cmd.split(' ').pop()}</div>
+  </div>`).join('');
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <button class="btn" onclick="showNode('hooks')" style="padding:2px 8px;font-size:10px;">&#x2190; Back</button>
+    <h3 style="color:${stage.color};margin-bottom:0;">${stage.event}</h3>
+  </div>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">${stage.hooks.length} hook${stage.hooks.length>1?'s':''} at this stage — click to see details</p>
+  <div>${rows}</div>
+  <div style="margin-top:10px;"><button class="btn btn-primary" onclick="goToTab('hooks')">Full timeline &#x2192;</button></div>`;
+}
+
+function renderMCPsParentSidebar(){
+  const all=MCPS_DATA.flatMap(g=>g.items);
+  const rows=all.map(m=>`<div class="dp-skill-row" onclick="openMCPModal('${m.name}')">
+    <span>${m.icon}</span>
+    <span style="color:#e6edf3;">${m.name}</span>
+    <span style="color:#8b949e;margin-left:auto;font-size:10px;">${m.src==='~/.mcp.json'?'global':'plugin'}</span>
+  </div>`).join('');
+  return `<h3 style="color:#f85149;margin-bottom:6px;">MCPs — 15 servers</h3>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">All shared via ~/.mcp.json — click any for docs &amp; config</p>
+  <div class="dp-scroll">${rows}</div>
+  <div style="margin-top:10px;"><button class="btn btn-primary" onclick="goToTab('mcps')">View all MCPs &#x2192;</button></div>`;
+}
+
+function renderMCPNodeSidebar(mcpName){
+  const mcp=MCPS_DATA.flatMap(g=>g.items).find(m=>m.name===mcpName);if(!mcp)return '';
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <button class="btn" onclick="showNode('mcps')" style="padding:2px 8px;font-size:10px;">&#x2190; Back</button>
+    <h3 style="margin-bottom:0;">${mcp.icon} ${mcp.name}</h3>
+  </div>
+  <p style="font-size:12px;color:#8b949e;line-height:1.6;margin-bottom:10px;">${mcp.desc}</p>
+  <div class="cmd-block"><div style="font-size:10px;color:#8b949e;margin-bottom:3px;">Source</div><div class="cmd-text">${mcp.src}</div></div>
+  <div style="margin-top:8px;font-size:11px;color:#8b949e;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Key Tools</div>
+  <div style="font-size:11px;color:#58a6ff;font-family:monospace;line-height:1.8;">${mcp.tools}</div>
+  <div style="margin-top:10px;"><button class="btn btn-primary" onclick="openMCPModal('${mcpName}')">Full details &amp; docs &#x2192;</button></div>`;
+}
+
+function renderMemorySidebar(){
+  return `<h3 style="color:#56d364;margin-bottom:10px;">Memory System</h3>
+  <p style="font-size:12px;color:#8b949e;line-height:1.8;margin-bottom:12px;">claude-mem plugin injects MEMORY.md into every session as system context. Truncated at line 200.</p>
+  <div style="font-size:11px;color:#8b949e;text-transform:uppercase;font-weight:700;margin-bottom:8px;">Memory Sections (6)</div>
+  ${['Claude Code Profiles','Krazimo Jira','Krazimo Slack','AINGEL EQ-Ops','JasonEmerMD','MCP Servers'].map(s=>`<div class="dp-skill-row">&#x2022; ${s}</div>`).join('')}
+  <div style="margin-top:12px;"><button class="btn btn-primary" onclick="goToTab('memory')">Full memory guide &#x2192;</button></div>`;
+}
+
+function renderPluginsSidebar(){
+  const plugins=['superpowers (14 skills)','everything-claude-code (17 skills)','figma (3 skills)','code-simplifier','playground','claude-mem','github','context7','memory','stitch','21st-dev-magic','linear','claude-in-chrome'];
+  return `<h3 style="color:#ffa657;margin-bottom:10px;">Plugins — 13 installed</h3>
+  <p style="font-size:11px;color:#8b949e;margin-bottom:10px;">All 3 profiles share installed_plugins.json with absolute paths to ~/.claude/plugins/cache/</p>
+  <div class="dp-scroll">${plugins.map(p=>`<div class="dp-skill-row">&#x2022; ${p}</div>`).join('')}</div>`;
+}
+
+// ============================================================
+// SKILLS TAB
+// ============================================================
+let activeCat='all';
+function initSkills(){
+  const chips=document.getElementById('catChips');
+  CATS.forEach(c=>{
+    const cnt=c.id==='all'?SKILLS.length:SKILLS.filter(s=>s.c===c.id).length;
+    const el=document.createElement('div');
+    el.className='cat-chip'+(c.id==='all'?' active':'');
+    el.id='chip-'+c.id;
+    if(c.id==='all'){el.style.borderColor=c.color;el.style.color=c.color;}
+    el.textContent=`${c.label}${c.id!=='all'?' ('+cnt+')':''}`;
+    el.onclick=()=>setActiveCat(c.id);
+    chips.appendChild(el);
+  });
+  filterSkills();
+}
+function setActiveCat(id){
+  activeCat=id;
+  document.querySelectorAll('.cat-chip').forEach(ch=>{ch.style.borderColor='#30363d';ch.style.color='#8b949e';ch.classList.remove('active');});
+  const chip=document.getElementById('chip-'+id);
+  if(chip){
+    chip.classList.add('active');
+    const cat=CATS.find(c=>c.id===id)||{color:'#e6edf3'};
+    chip.style.borderColor=cat.color;chip.style.color=cat.color;
+  }
+  filterSkills();
+}
+function filterSkills(){
+  const q=(document.getElementById('skillSearch').value||'').toLowerCase().trim();
+  const filtered=SKILLS.filter(s=>{
+    const catOk=activeCat==='all'||s.c===activeCat;
+    const qOk=!q||s.n.includes(q)||s.d.toLowerCase().includes(q);
+    return catOk&&qOk;
+  });
+  document.getElementById('skillCount').textContent=`Showing ${filtered.length} of ${SKILLS.length} skills`;
+  const cat=CATS.find(c=>c.id===activeCat)||{color:'#8b949e'};
+  document.getElementById('skillsGrid').innerHTML=filtered.map(s=>`
+    <div class="skill-card" onclick="openSkillModal('${s.n.replace(/'/g,"\\'")}')">
+      <div class="skill-name" style="color:${cat.id==='all'?(CATS.find(c=>c.id===s.c)||{color:'#8b949e'}).color:cat.color};">${s.n}</div>
+      <div class="skill-desc">${s.d}</div>
+    </div>`).join('');
+}
+
+// ============================================================
+// HOOKS TAB
+// ============================================================
+function initHooks(){
+  const tl=document.getElementById('timeline');
+  HOOKS_DATA.forEach((stage,si)=>{
+    const isLast=si===HOOKS_DATA.length-1;
+    const div=document.createElement('div');
+    div.className='timeline-stage';
+    div.innerHTML=`
+      <div class="timeline-left"><span class="stage-label" style="color:${stage.color};">${stage.event}</span></div>
+      <div class="timeline-center">
+        <div class="tl-dot" style="border-color:${stage.color};background:${stage.color}22;"></div>
+        ${isLast?'':'<div class="tl-line"></div>'}
+      </div>
+      <div class="timeline-right">
+        ${stage.hooks.map(h=>`
+          <div class="hook-item" onclick="openHookModal(${si},'${h.name.replace(/'/g,"\\'")}')">
+            <div class="hook-item-left">
+              <div class="hook-name">${h.name}</div>
+              <div class="hook-cmd">${h.cmd}</div>
+            </div>
+            <div class="hook-open-btn">Details</div>
+          </div>`).join('')}
+      </div>`;
+    tl.appendChild(div);
+  });
+}
+
+function openHookModal(stageIdx, hookName){
+  const stage=HOOKS_DATA[stageIdx];if(!stage)return;
+  const h=stage.hooks.find(hk=>hk.name===hookName);if(!h)return;
+  document.getElementById('modalTitle').textContent=h.name;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${stage.color}22;color:${stage.color};">${stage.event}</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+      <div class="modal-section-title">Command</div>
+      <div class="cmd-block"><div class="cmd-text">${h.cmd}</div></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">What it does</div>
+      <p>${h.detail}</p>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Why this hook matters</div>
+      <p>${h.why}</p>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">About hooks</div>
+      <p style="font-size:12px;">Hooks run as shell scripts outside Claude's context window. They can <strong>block tool calls</strong> (exit code 1), <strong>read tool inputs</strong> (via JSON on stdin), and <strong>output messages</strong> back to the session. They're the only way to guarantee certain behaviors regardless of what Claude does.</p>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+// ============================================================
+// MCPs TAB
+// ============================================================
+function initMCPs(){
+  document.getElementById('mcpContent').innerHTML=MCPS_DATA.map(g=>`
+    <div class="mcp-group">
+      <div class="mcp-group-title">${g.group} <span style="color:#3d444d;font-weight:400;">(${g.items.length})</span></div>
+      <div class="mcp-grid">
+        ${g.items.map(m=>`
+          <div class="mcp-card" onclick="openMCPModal('${m.name}')">
+            <div class="mcp-icon">${m.icon}</div>
+            <div class="mcp-name">${m.name}</div>
+            <div class="mcp-desc">${m.desc}</div>
+            <span class="badge" style="${m.src==='~/.mcp.json'?'background:#1f4e79;color:#58a6ff;':'background:#2d1b69;color:#bc8cff;'}">${m.src==='~/.mcp.json'?'~/.mcp.json':'plugin'}</span>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function openMCPModal(name){
+  const mcp=MCPS_DATA.flatMap(g=>g.items).find(m=>m.name===name);if(!mcp)return;
+  document.getElementById('modalTitle').textContent=`${mcp.icon} ${mcp.name}`;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="${mcp.src==='~/.mcp.json'?'background:#1f4e79;color:#58a6ff;':'background:#2d1b69;color:#bc8cff;'}">${mcp.src}</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <p style="margin-bottom:14px;">${mcp.desc}</p>
+    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+      <div class="modal-section-title">Key Tools</div>
+      <div style="font-size:12px;color:#58a6ff;font-family:monospace;line-height:2;">${mcp.tools.split(', ').map(t=>`<span style="background:#0d1117;border:1px solid #21262d;padding:2px 8px;border-radius:4px;margin:2px;display:inline-block;">${t}</span>`).join('')}</div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Config</div>
+      <div class="cmd-block"><div class="cmd-text">${mcp.config}</div></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Documentation</div>
+      <a class="modal-link" href="${mcp.docs}" target="_blank">&#x1F517; ${mcp.docs}</a>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">About MCP</div>
+      <p style="font-size:12px;">Model Context Protocol servers extend Claude's capabilities with external tools. They communicate via JSON-RPC over stdio or HTTP. All 15 of your MCPs are configured globally in ~/.mcp.json — every profile and project has access automatically.</p>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+// ============================================================
+// SKILL MODAL
+// ============================================================
+function openSkillModal(name){
+  const s=SKILLS.find(sk=>sk.n===name);if(!s)return;
+  const cat=CATS.find(c=>c.id===s.c)||{color:'#8b949e',label:'Other'};
+  document.getElementById('modalTitle').textContent=s.n;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${cat.color}22;color:${cat.color};">${cat.label}</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <p style="margin-bottom:14px;">${s.d}</p>
+    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+      <div class="modal-section-title">When to use</div>
+      <p>${s.u}</p>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Invoke</div>
+      <div class="cmd-block"><div class="cmd-text">/${s.n.replace(':',':').split(':').pop()}</div></div>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id+'Panel').classList.add('active');
+}
+function goToTab(id){
+  const tabs=document.querySelectorAll('.tab');
+  const tabMap={graph:0,profiles:1,skills:2,hooks:3,mcps:4,memory:5};
+  const idx=tabMap[id];
+  if(idx!==undefined)switchTab(id,tabs[idx]);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load',()=>{
+  initGraph();
+  initSkills();
+  initHooks();
+  initMCPs();
+});
+</script>
+</body>
+</html>
