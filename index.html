@@ -351,7 +351,8 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
 <!-- ===== RULES ===== -->
 <div id="rulesPanel" class="panel">
   <h2>Rules</h2>
-  <p class="subtitle">Global workflow rules enforced across all projects — from ~/.claude/rules/</p>
+  <p class="subtitle">Global workflow rules enforced across all projects — from ~/.claude/rules/ (8 common + language-specific)</p>
+  <h3 style="color:#8b949e;margin:16px 0 10px;font-size:12px;">COMMON RULES</h3>
   <div class="grid2">
     <div class="card" onclick="openRuleModal('git-workflow')">
       <div class="skill-name" style="color:#58a6ff;">Git Workflow</div>
@@ -373,10 +374,36 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
       <div class="skill-desc">Root-level project rules template</div>
       <div class="path-pill" style="margin-top:8px;">~/.claude/rules/CLAUDE.md</div>
     </div>
+    <div class="card" onclick="openRuleModal('coding-style')">
+      <div class="skill-name" style="color:#a5d6ff;">Coding Style</div>
+      <div class="skill-desc">Immutable patterns, TypeScript strict, functions &lt;50 lines</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/common/coding-style.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('performance')">
+      <div class="skill-name" style="color:#ffa657;">Performance</div>
+      <div class="skill-desc">Model selection, context management</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/common/performance.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('patterns')">
+      <div class="skill-name" style="color:#d2a8ff;">Patterns</div>
+      <div class="skill-desc">API response, custom hooks, repository patterns</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/common/patterns.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('hooks-rule')">
+      <div class="skill-name" style="color:#79c0ff;">Hooks</div>
+      <div class="skill-desc">Lifecycle events, PreToolUse, PostToolUse</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/common/hooks.md</div>
+    </div>
+  </div>
+  <h3 style="color:#8b949e;margin:16px 0 10px;font-size:12px;">LANGUAGE-SPECIFIC (in reference repo)</h3>
+  <div class="grid3" style="grid-template-columns:repeat(3,1fr);">
+    <div class="card"><div class="skill-name" style="color:#3178c6;">TypeScript</div><div class="skill-desc">tsconfig, strict mode rules</div></div>
+    <div class="card"><div class="skill-name" style="color:#3776ab;">Python</div><div class="skill-desc">Django, FastAPI patterns</div></div>
+    <div class="card"><div class="skill-name" style="color:#00add8;">Go</div><div class="skill-desc">Go idioms, testing</div></div>
   </div>
   <div style="margin-top:20px;padding:14px;background:#0d1117;border:1px solid #21262d;border-radius:8px;">
     <div style="font-size:12px;color:#8b949e;line-height:1.8;">
-      <strong style="color:#e6edf3;">Rules vs Skills:</strong> Rules are <em>always active</em> — they're loaded into system context and enforced. Skills are <em>on-demand</em> — only loaded when you invoke them. Rules enforce workflow (TDD, security), skills provide specialized expertise (frontend design, TDD implementation).
+      <strong style="color:#e6edf3;">Rules vs Skills:</strong> Rules are <em>always active</em> — loaded into system context and enforced. Skills are <em>on-demand</em> — only loaded when invoked. Rules enforce workflow (TDD, security), skills provide specialized expertise.
     </div>
   </div>
 </div>
@@ -405,18 +432,22 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
 <!-- ===== COMMANDS ===== -->
 <div id="commandsPanel" class="panel">
   <h2>Commands</h2>
-  <p class="subtitle">20 slash commands — from ~/.claude/commands/</p>
-  <div class="grid2">
-    <div class="card" onclick="openCmdModal('commit')"><div class="skill-name" style="color:#58a6ff;">/commit</div><div class="skill-desc">Smart commit with conventional format</div></div>
-    <div class="card" onclick="openCmdModal('tdd')"><div class="skill-name" style="color:#3fb950;">/tdd</div><div class="skill-desc">Test-driven development workflow</div></div>
-    <div class="card" onclick="openCmdModal('e2e')"><div class="skill-name" style="color:#bc8cff;">/e2e</div><div class="skill-desc">End-to-end test generation</div></div>
-    <div class="card" onclick="openCmdModal('plan')"><div class="skill-name" style="color:#f0883e;">/plan</div><div class="skill-desc">Create implementation plan</div></div>
-    <div class="card" onclick="openCmdModal('build-with-team')"><div class="skill-name" style="color:#f85149;">/build-with-team</div><div class="skill-desc">Spawn agent team for task</div></div>
-    <div class="card" onclick="openCmdModal('ultra-think')"><div class="skill-name" style="color:#ffa657;">/ultra-think</div><div class="skill-desc">Maximum reasoning effort</div></div>
-    <div class="card" onclick="openCmdModal('code-review')"><div class="skill-name" style="color:#79c0ff;">/code-review</div><div class="skill-desc">Review code changes</div></div>
-    <div class="card" onclick="openCmdModal('refactor-clean')"><div class="skill-name" style="color:#a5d6ff;">/refactor-clean</div><div class="skill-desc">Clean up messy code</div></div>
+  <p class="subtitle">31 slash commands available in Claude Code — from ~/.claude/commands/</p>
+  <div class="grid3" style="grid-template-columns:repeat(4,1fr);">
+    <div class="card" onclick="openCmdModal('commit')"><div class="skill-name" style="color:#58a6ff;">/commit</div><div class="skill-desc">Smart commit</div></div>
+    <div class="card" onclick="openCmdModal('tdd')"><div class="skill-name" style="color:#3fb950;">/tdd</div><div class="skill-desc">Test-driven dev</div></div>
+    <div class="card" onclick="openCmdModal('e2e')"><div class="skill-name" style="color:#bc8cff;">/e2e</div><div class="skill-desc">End-to-end tests</div></div>
+    <div class="card" onclick="openCmdModal('plan')"><div class="skill-name" style="color:#f0883e;">/plan</div><div class="skill-desc">Implementation plan</div></div>
+    <div class="card" onclick="openCmdModal('build-with-team')"><div class="skill-name" style="color:#f85149;">/build-with-team</div><div class="skill-desc">Spawn agent team</div></div>
+    <div class="card" onclick="openCmdModal('ultra-think')"><div class="skill-name" style="color:#ffa657;">/ultra-think</div><div class="skill-desc">Max reasoning</div></div>
+    <div class="card" onclick="openCmdModal('code-review')"><div class="skill-name" style="color:#79c0ff;">/code-review</div><div class="skill-desc">Review changes</div></div>
+    <div class="card" onclick="openCmdModal('refactor-clean')"><div class="skill-name" style="color:#a5d6ff;">/refactor-clean</div><div class="skill-desc">Clean messy code</div></div>
+    <div class="card" onclick="openCmdModal('checkpoint')"><div class="skill-name" style="color:#56d364;">/checkpoint</div><div class="skill-desc">Save session state</div></div>
+    <div class="card" onclick="openCmdModal('verify')"><div class="skill-name" style="color:#58a6ff;">/verify</div><div class="skill-desc">Verify against spec</div></div>
+    <div class="card" onclick="openCmdModal('evolve')"><div class="skill-name" style="color:#bc8cff;">/evolve</div><div class="skill-desc">Iterate & improve</div></div>
+    <div class="card" onclick="openCmdModal('multi-plan')"><div class="skill-name" style="color:#f0883e;">/multi-plan</div><div class="skill-desc">Parallel planning</div></div>
   </div>
-  <p style="font-size:11px;color:#8b949e;margin-top:16px;">+ 12 more commands — type <kbd>/</kbd> in Claude to see all</p>
+  <p style="font-size:11px;color:#8b949e;margin-top:16px;">+ 19 more: multi-execute, orchestrate, skill-create, learn, sessions, test-coverage, update-docs, update-codemaps, build-fix, go-review, go-build, go-test, python-review, pm2, setup-pm, instinct-status, instinct-import, instinct-export, eval</p>
 </div>
 
 <!-- ===== PLUGINS ===== -->
@@ -1036,7 +1067,100 @@ THINK → BUILD → VERIFY
 ## Code Style
 - Immutable patterns (spread, not mutate)
 - TypeScript strict mode
-- Pre-commit: pnpm lint && pnpm format && pnpm typecheck`}
+- Pre-commit: pnpm lint && pnpm format && pnpm typecheck`},
+  'coding-style':{title:'Coding Style',color:'#a5d6ff',path:'~/.claude/rules/common/coding-style.md',content:`# Coding Style
+
+## General Principles
+- Functions < 50 lines, files < 800 lines
+- No deep nesting (>4 levels)
+- No console.log, no hardcoded values
+- Immutable patterns (spread, not mutate)
+- Declarative over imperative
+
+## TypeScript
+- Strict mode required
+- Prefer interface for objects, type for unions
+- No any without justification
+- Export types from dedicated files`},
+  'performance':{title:'Performance',color:'#ffa657',path:'~/.claude/rules/common/performance.md',content:`# Performance
+
+## Model Selection
+- Haiku 4.5: Lightweight agents, pair programming, worker agents
+- Sonnet 4.5: Main development work, orchestrating workflows
+- Opus 4.6: Complex architectural decisions, maximum reasoning
+
+## Context Management
+Avoid last 20% of context window for:
+- Large-scale refactoring
+- Feature implementation across files
+- Complex debugging
+
+Lower context sensitivity: single-file edits, utilities, docs, simple fixes`},
+  'patterns':{title:'Patterns',color:'#d2a8ff',path:'~/.claude/rules/common/patterns.md',content:`# Patterns
+
+## Common Patterns
+
+### API Response Format
+\`\`\`typescript
+interface ApiResponse<T> {
+  success: boolean
+  data?: T
+  error?: string
+  meta?: { total: number; page: number; limit: number }
+}
+\`\`\`
+
+### Custom Hooks Pattern
+\`\`\`typescript
+export function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const h = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(h)
+  }, [value, delay])
+  return debounced
+}
+\`\`\`
+
+### Repository Pattern
+\`\`\`typescript
+interface Repository<T> {
+  findAll(filters?: Filters): Promise<T[]>
+  findById(id: string): Promise<T | null>
+  create(data: CreateDto): Promise<T>
+  update(id: string, data: UpdateDto): Promise<T>
+  delete(id: string): Promise<void>
+}
+\`\`\``},
+  'hooks-rule':{title:'Hooks',color:'#79c0ff',path:'~/.claude/rules/common/hooks.md',content:`# Hooks
+
+## Hook Lifecycle Events
+- SessionStart: When Claude starts
+- PreToolUse: Before any tool call (can block)
+- PostToolUse: After any tool call
+- Notification: When Claude completes long tasks
+- Stop: When session ends
+- PreCompact: Before context compaction
+
+## Best Practices
+- Hooks run outside AI context - cannot be overridden by prompts
+- Use for security guards, auto-formatting, context monitoring
+- Return JSON with permissionDecision: "deny" to block`},
+  'agents-rule':{title:'Agents',color:'#56d364',path:'~/.claude/rules/common/agents.md',content:`# Agents
+
+## Agent Types
+- Subagents: Single-purpose, spawned for specific tasks
+- Teams: Multiple agents coordinated for complex work
+
+## When to Use Agents
+- 3+ independent tasks → spawn team
+- 1-2 tasks → use subagents
+- Override: "use team" or "use subagent"
+
+## Team Protocol
+- Lead coordinates via TaskCreate/SendMessage
+- Use --teammate-mode tmux for delegate mode
+- Monitor with /team-status`}
 };
 
 const AGENTS_DATA={
@@ -1129,7 +1253,70 @@ Team composition based on task requirements.`},
 
 Triggers maximum reasoning token budget for complex problems.
 
-Use for: architectural decisions, debugging, complex algorithms.`}
+Use for: architectural decisions, debugging, complex algorithms.`},
+  'checkpoint':{title:'/checkpoint',color:'#3fb950',desc:'Save session state for later resumption',path:'~/.claude/commands/checkpoint.md',content:`# /checkpoint Command
+
+Saves current session state including:
+- Transcript so far
+- Working directory
+- Open files
+- Git status
+
+Resume later with all context intact.`},
+  'verify':{title:'/verify',color:'#58a6ff',desc:'Verify implementation against requirements',path:'~/.claude/commands/verify.md',content:`# /verify Command
+
+Verifies implementation matches requirements:
+- Checks acceptance criteria
+- Runs tests
+- Validates against spec`},
+  'evolve':{title:'/evolve',color:'#bc8cff',desc:'Iterate and improve existing code',path:'~/.claude/commands/evolve.md',content:`# /evolve Command
+
+Iterates on existing code:
+- Identifies improvement opportunities
+- Applies refactoring
+- Maintains functionality`},
+  'multi-plan':{title:'/multi-plan',color:'#f0883e',desc:'Plan multiple features in parallel',path:'~/.claude/commands/multi-plan.md',content:`# /multi-plan Command
+
+Creates parallel plans for multiple features:
+- Spawns planner agents for each feature
+- Coordinates independent planning
+- Merges into unified roadmap`},
+  'multi-execute':{title:'/multi-execute',color:'#f85149',desc:'Execute multiple tasks in parallel',path:'~/.claude/commands/multi-execute.md',content:`# /multi-execute Command
+
+Executes multiple tasks in parallel:
+- Spawns agents for each task
+- Coordinates execution
+- Aggregates results`},
+  'orchestrate':{title:'/orchestrate',color:'#ffa657',desc:'Coordinate complex multi-agent workflow',path:'~/.claude/commands/orchestrate.md',content:`# /orchestrate Command
+
+Orchestrates complex workflows:
+- Spawns and coordinates multiple agents
+- Manages dependencies between tasks
+- Aggregates outputs`},
+  'skill-create':{title:'/skill-create',color:'#a5d6ff',desc:'Create a new skill from prompt',path:'~/.claude/commands/skill-create.md',content:`# /skill-create Command
+
+Creates a new skill:
+- Generates SKILL.md from description
+- Creates skill directory structure
+- Makes skill discoverable`},
+  'learn':{title:'/learn',color:'#56d364',desc:'Learn and remember from this session',path:'~/.claude/commands/learn.md',content:`# /learn Command
+
+Learns from current session:
+- Extracts key decisions
+- Stores in persistent memory
+- Makes available for future sessions`},
+  'sessions':{title:'/sessions',color:'#79c0ff',desc:'List and manage past sessions',path:'~/.claude/commands/sessions.md',content:`# /sessions Command
+
+Manages session history:
+- List past sessions
+- Resume previous session
+- Search session transcripts`},
+  'test-coverage':{title:'/test-coverage',color:'#3fb950',desc:'Check and improve test coverage',path:'~/.claude/commands/test-coverage.md',content:`# /test-coverage Command
+
+Analyzes test coverage:
+- Runs coverage report
+- Identifies uncovered areas
+- Suggests test additions`}
 };
 
 const PROFILE_INFO={
