@@ -162,6 +162,10 @@ kbd{background:#161b22;border:1px solid #30363d;padding:2px 6px;border-radius:4p
   <div class="tab" onclick="switchTab('skills',this)">&#x26A1; Skills</div>
   <div class="tab" onclick="switchTab('hooks',this)">&#x1FA9D; Hooks</div>
   <div class="tab" onclick="switchTab('mcps',this)">&#x1F50C; MCPs</div>
+  <div class="tab" onclick="switchTab('rules',this)">&#x1F4DC; Rules</div>
+  <div class="tab" onclick="switchTab('agents',this)">&#x1F916; Agents</div>
+  <div class="tab" onclick="switchTab('commands',this)">&#x2318; Commands</div>
+  <div class="tab" onclick="switchTab('plugins',this)">&#x1F4BE; Plugins</div>
   <div class="tab" onclick="switchTab('memory',this)">&#x1F9E0; Memory</div>
 </nav>
 
@@ -342,6 +346,127 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
       <strong>4. Context via Slack</strong> — Use the <code>slack-local</code> MCP to post summaries of decisions or session findings to team channels, making async memory visible to everyone.
     </div></div>
   </div>
+</div>
+
+<!-- ===== RULES ===== -->
+<div id="rulesPanel" class="panel">
+  <h2>Rules</h2>
+  <p class="subtitle">Global workflow rules enforced across all projects — from ~/.claude/rules/</p>
+  <div class="grid2">
+    <div class="card" onclick="openRuleModal('git-workflow')">
+      <div class="skill-name" style="color:#58a6ff;">Git Workflow</div>
+      <div class="skill-desc">Commit format (conventional), PR workflow</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/git-workflow.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('testing')">
+      <div class="skill-name" style="color:#3fb950;">Testing</div>
+      <div class="skill-desc">80% coverage, TDD cycle, /tdd skill</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/testing.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('security')">
+      <div class="skill-name" style="color:#f85149;">Security</div>
+      <div class="skill-desc">No secrets, input validation, auth checks</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/security.md</div>
+    </div>
+    <div class="card" onclick="openRuleModal('CLAUDE')">
+      <div class="skill-name" style="color:#bc8cff;">CLAUDE.md</div>
+      <div class="skill-desc">Root-level project rules template</div>
+      <div class="path-pill" style="margin-top:8px;">~/.claude/rules/CLAUDE.md</div>
+    </div>
+  </div>
+  <div style="margin-top:20px;padding:14px;background:#0d1117;border:1px solid #21262d;border-radius:8px;">
+    <div style="font-size:12px;color:#8b949e;line-height:1.8;">
+      <strong style="color:#e6edf3;">Rules vs Skills:</strong> Rules are <em>always active</em> — they're loaded into system context and enforced. Skills are <em>on-demand</em> — only loaded when you invoke them. Rules enforce workflow (TDD, security), skills provide specialized expertise (frontend design, TDD implementation).
+    </div>
+  </div>
+</div>
+
+<!-- ===== AGENTS ===== -->
+<div id="agentsPanel" class="panel">
+  <h2>Agents</h2>
+  <p class="subtitle">78 specialized agents — from ~/.claude/agents/ (invoked via /agent-name or team-dispatcher)</p>
+  <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px;">
+    <div class="card" onclick="openAgentModal('architect')"><div class="skill-name" style="color:#bc8cff;">Architect</div><div class="skill-desc">System architecture decisions</div></div>
+    <div class="card" onclick="openAgentModal('fullstack-developer')"><div class="skill-name" style="color:#58a6ff;">Fullstack Dev</div><div class="skill-desc">End-to-end feature builds</div></div>
+    <div class="card" onclick="openAgentModal('frontend-developer')"><div class="skill-name" style="color:#3fb950;">Frontend Dev</div><div class="skill-desc">React, UI components</div></div>
+    <div class="card" onclick="openAgentModal('backend-architect')"><div class="skill-name" style="color:#f0883e;">Backend Arch</div><div class="skill-desc">APIs, databases, services</div></div>
+    <div class="card" onclick="openAgentModal('security-reviewer')"><div class="skill-name" style="color:#f85149;">Security Review</div><div class="skill-desc">Auth, secrets, validation</div></div>
+    <div class="card" onclick="openAgentModal('tdd-guide')"><div class="skill-name" style="color:#79c0ff;">TDD Guide</div><div class="skill-desc">Test-first workflow</div></div>
+    <div class="card" onclick="openAgentModal('code-reviewer')"><div class="skill-name" style="color:#a5d6ff;">Code Reviewer</div><div class="skill-desc">PR review, quality checks</div></div>
+    <div class="card" onclick="openAgentModal('planner')"><div class="skill-name" style="color:#ffa657;">Planner</div><div class="skill-desc">Breakdown into tasks</div></div>
+    <div class="card" onclick="openAgentModal('build-error-resolver')"><div class="skill-name" style="color:#ff7b72;">Build Resolver</div><div class="skill-desc">Fix CI/CD failures</div></div>
+    <div class="card" onclick="openAgentModal('e2e-runner')"><div class="skill-name" style="color:#d2a8ff;">E2E Runner</div><div class="skill-desc">End-to-end testing</div></div>
+    <div class="card" onclick="openAgentModal('project-manager')"><div class="skill-name" style="color:#56d364;">Project Manager</div><div class="skill-desc">Roadmaps, sprints</div></div>
+    <div class="card" onclick="openAgentModal('test-engineer')"><div class="skill-name" style="color:#ffa657;">Test Engineer</div><div class="skill-desc">Comprehensive testing</div></div>
+  </div>
+  <p style="font-size:11px;color:#8b949e;">+ 66 more agents — type <kbd>/</kbd> in Claude to see all available agents</p>
+</div>
+
+<!-- ===== COMMANDS ===== -->
+<div id="commandsPanel" class="panel">
+  <h2>Commands</h2>
+  <p class="subtitle">20 slash commands — from ~/.claude/commands/</p>
+  <div class="grid2">
+    <div class="card" onclick="openCmdModal('commit')"><div class="skill-name" style="color:#58a6ff;">/commit</div><div class="skill-desc">Smart commit with conventional format</div></div>
+    <div class="card" onclick="openCmdModal('tdd')"><div class="skill-name" style="color:#3fb950;">/tdd</div><div class="skill-desc">Test-driven development workflow</div></div>
+    <div class="card" onclick="openCmdModal('e2e')"><div class="skill-name" style="color:#bc8cff;">/e2e</div><div class="skill-desc">End-to-end test generation</div></div>
+    <div class="card" onclick="openCmdModal('plan')"><div class="skill-name" style="color:#f0883e;">/plan</div><div class="skill-desc">Create implementation plan</div></div>
+    <div class="card" onclick="openCmdModal('build-with-team')"><div class="skill-name" style="color:#f85149;">/build-with-team</div><div class="skill-desc">Spawn agent team for task</div></div>
+    <div class="card" onclick="openCmdModal('ultra-think')"><div class="skill-name" style="color:#ffa657;">/ultra-think</div><div class="skill-desc">Maximum reasoning effort</div></div>
+    <div class="card" onclick="openCmdModal('code-review')"><div class="skill-name" style="color:#79c0ff;">/code-review</div><div class="skill-desc">Review code changes</div></div>
+    <div class="card" onclick="openCmdModal('refactor-clean')"><div class="skill-name" style="color:#a5d6ff;">/refactor-clean</div><div class="skill-desc">Clean up messy code</div></div>
+  </div>
+  <p style="font-size:11px;color:#8b949e;margin-top:16px;">+ 12 more commands — type <kbd>/</kbd> in Claude to see all</p>
+</div>
+
+<!-- ===== PLUGINS ===== -->
+<div id="pluginsPanel" class="panel">
+  <h2>Plugins</h2>
+  <p class="subtitle">Installed plugins with their skills — from ~/.claude/plugins/</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="skill-name" style="color:#bc8cff;">superpowers</div>
+      <div class="skill-desc" style="margin-bottom:8px;">14 skills + agents + commands — the thinking framework</div>
+      <div style="font-size:10px;color:#8b949e;">brainstorming, tdd, systematic-debugging, writing-plans, subagent-driven-development, receiving-code-review, requesting-code-review, finishing-a-development-branch, executing-plans, verification-before-completion, using-git-worktrees, using-superpowers, writing-skills, dispatching-parallel-agents</div>
+      <div class="path-pill" style="margin-top:8px;">superpowers-marketplace v4.0.3</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#58a6ff;">feature-dev</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Guided feature development with codebase understanding</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#3fb950;">frontend-design</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Production-grade frontend interfaces</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#f0883e;">context7</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Up-to-date library documentation</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#f85149;">github</div>
+      <div class="skill-desc" style="margin-bottom:8px;">GitHub API integration</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#ffa657;">reflexion</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Code review critique agent</div>
+      <div class="path-pill" style="margin-top:8px;">context-engineering-kit</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#bc8cff;">playground</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Interactive HTML explorers</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+    <div class="card">
+      <div class="skill-name" style="color:#79c0ff;">linear</div>
+      <div class="skill-desc" style="margin-bottom:8px;">Linear issue management</div>
+      <div class="path-pill" style="margin-top:8px;">claude-plugins-official</div>
+    </div>
+  </div>
+  <p style="font-size:11px;color:#8b949e;margin-top:16px;">Install more: <kbd>/install-plugin &lt;name&gt;</kbd> in Claude Code</p>
 </div>
 
 <!-- ===== MODAL ===== -->
@@ -874,6 +999,139 @@ const EDGES=[
   ['mcps','mc-db'],['mcps','mc-sl'],['mcps','mc-gh'],
 ];
 
+const RULES_DATA={
+  'git-workflow':{title:'Git Workflow',color:'#58a6ff',path:'~/.claude/rules/git-workflow.md',content:`# Git Workflow
+
+## Commit Format (Conventional Commits)
+\`\`\`
+<type>(<scope>): <description>
+\`\`\`
+Scope is optional but recommended. Types: feat, fix, refactor, docs, style, test, chore, perf, ci, build, revert
+
+## Pull Requests
+1. Analyze full commit history with \`git diff [base-branch]...HEAD\`
+2. Draft comprehensive PR summary with test plan
+3. Push with \`-u\` flag if new branch`},
+  'testing':{title:'Testing',color:'#3fb950',path:'~/.claude/rules/testing.md',content:`# Testing
+
+Minimum coverage: 80% (unit + integration + E2E).
+
+TDD: Write test (RED) → implement (GREEN) → refactor (IMPROVE).
+
+Use \`/tdd\` skill. Fix implementation, not tests (unless tests are wrong).`},
+  'security':{title:'Security',color:'#f85149',path:'~/.claude/rules/security.md',content:`# Security
+
+Before ANY commit: no hardcoded secrets, all inputs validated, parameterized queries, XSS prevention, auth verified, error messages don't leak data.
+
+If security issue found: STOP, fix CRITICAL issues first, rotate exposed secrets, review codebase for similar issues.
+
+Never hardcode API keys/tokens — always use env vars. If missing, throw descriptive error.`},
+  'CLAUDE':{title:'CLAUDE.md Template',color:'#bc8cff',path:'~/.claude/rules/CLAUDE.md',content:`# Claude Code Config
+
+Project-specific rules, coding standards, and workflow instructions.
+
+## Workflow
+THINK → BUILD → VERIFY
+
+## Code Style
+- Immutable patterns (spread, not mutate)
+- TypeScript strict mode
+- Pre-commit: pnpm lint && pnpm format && pnpm typecheck`}
+};
+
+const AGENTS_DATA={
+  'architect':{title:'Architect',color:'#bc8cff',desc:'System architecture decisions',path:'~/.claude/agents/architect.md',content:`# Architect Agent
+
+## Purpose
+Provides high-level system architecture guidance for complex features.
+
+## When to use
+- New service or microservice design
+- Database schema decisions
+- API boundary design
+- Technology selection`},
+  'fullstack-developer':{title:'Fullstack Developer',color:'#58a6ff',desc:'End-to-end feature builds',path:'~/.claude/agents/fullstack-developer.md',content:`# Fullstack Developer Agent
+
+## Purpose
+Build complete features from database to UI.
+
+## When to use
+- New feature implementation
+- Full stack debugging
+- Integration work`},
+  'security-reviewer':{title:'Security Reviewer',color:'#f85149',desc:'Auth, secrets, validation',path:'~/.claude/agents/security-reviewer.md',content:`# Security Reviewer Agent
+
+## Purpose
+Review code for security vulnerabilities.
+
+## When to use
+- Before any auth/payments code
+- After adding new dependencies
+- Security audit requests`},
+  'tdd-guide':{title:'TDD Guide',color:'#79c0ff',desc:'Test-first workflow',path:'~/.claude/agents/tdd-guide.md',content:`# TDD Guide Agent
+
+## Purpose
+Enforces test-driven development workflow.
+
+## When to use
+- Writing new features
+- Fixing bugs
+- Refactoring legacy code`},
+  'planner':{title:'Planner',color:'#ffa657',desc:'Breakdown into tasks',path:'~/.claude/agents/planner.md',content:`# Planner Agent
+
+## Purpose
+Decompose requirements into actionable tasks.
+
+## When to use
+- Starting a new feature
+- Complex bug fixes
+- Project kickoffs`},
+  'code-reviewer':{title:'Code Reviewer',color:'#a5d6ff',desc:'PR review, quality checks',path:'~/.claude/agents/code-reviewer.md',content:`# Code Reviewer Agent
+
+## Purpose
+Review code changes for quality and best practices.
+
+## When to use
+- Before merging PRs
+- After completing features
+- Peer review requests`}
+};
+
+const COMMANDS_DATA={
+  'commit':{title:'/commit',color:'#58a6ff',desc:'Smart commit with conventional format',path:'~/.claude/commands/commit.md',content:`# /commit Command
+
+Analyzes git diff and creates conventional commit messages.
+
+Usage: Automatically stages files and creates proper commit message.`},
+  'tdd':{title:'/tdd',color:'#3fb950',desc:'Test-driven development workflow',path:'~/.claude/commands/tdd.md',content:`# /tdd Command
+
+Starts TDD workflow: write test first, then implementation.
+
+The cycle: RED (failing test) → GREEN (pass) → REFACTOR`},
+  'e2e':{title:'/e2e',color:'#bc8cff',desc:'End-to-end test generation',path:'~/.claude/commands/e2e.md',content:`# /e2e Command
+
+Generates Playwright E2E tests for critical user flows.
+
+Identifies key user journeys and creates comprehensive tests.`},
+  'plan':{title:'/plan',color:'#f0883e',desc:'Create implementation plan',path:'~/.claude/commands/plan.md',content:`# /plan Command
+
+Creates detailed implementation plan with:
+- Task breakdown
+- Dependencies
+- Estimates
+- Risk identification`},
+  'build-with-team':{title:'/build-with-team',color:'#f85149',desc:'Spawn agent team for task',path:'~/.claude/commands/build-with-team.md',content:`# /build-with-team Command
+
+Spawns multiple agents to work in parallel on complex tasks.
+
+Team composition based on task requirements.`},
+  'ultra-think':{title:'/ultra-think',color:'#ffa657',desc:'Maximum reasoning effort',path:'~/.claude/commands/ultra-think.md',content:`# /ultra-think Command
+
+Triggers maximum reasoning token budget for complex problems.
+
+Use for: architectural decisions, debugging, complex algorithms.`}
+};
+
 const PROFILE_INFO={
   work:{title:'Claude-Work',col:'#58a6ff',email:'vedanth@krazimo.com',dir:'~/.claude/',purpose:'Krazimo client work — AINGEL EQ-Ops and JasonEmerMD.',created:'~Feb 2024',projects:['AINGEL EQ-Ops (aingeleq.krazimo.com)','JasonEmerMD (jasonemermd.com)'],cmd:'claude',devCmd:'lsof -i :3000 -t\n# If clear — AINGEL:\ncd ~/Documents/GitHub-Work/aingel-eq-ops && pnpm dev\n# Or JasonEmerMD:\ncd ~/Documents/GitHub-Work/jasonemermd && pnpm dev'},
   p100:{title:'Claude-P100 ★',col:'#3fb950',email:'vedanthbora12@gmail.com',dir:'~/.claude-personal-100/',purpose:'Secondary personal profile. Created Feb 2026. Current active session.',created:'Feb 2026',projects:['Personal projects','claude-workflow-explorer'],cmd:'CLAUDE_CONFIG_DIR=~/.claude-personal-100 claude',devCmd:'lsof -i :3000 -t\n# If clear:\nnpm run dev  # or pnpm dev'},
@@ -1336,6 +1594,47 @@ function copyModalData(key,btn){
 }
 
 function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+function openRuleModal(ruleKey){
+  const r=RULES_DATA[ruleKey];if(!r)return;
+  document.getElementById('modalTitle').textContent=r.title;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${r.color}22;color:${r.color};">Rule</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <p class="path-pill">${r.path}</p>
+    <div class="script-block">
+      <button class="copy-btn-abs" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)})">Copy</button>
+      <pre class="script-pre">${r.content}</pre>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function openAgentModal(agentKey){
+  const a=AGENTS_DATA[agentKey];if(!a)return;
+  document.getElementById('modalTitle').textContent=a.title;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${a.color}22;color:${a.color};">Agent</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <p style="margin-bottom:14px;">${a.desc}</p>
+    <p class="path-pill">${a.path}</p>
+    <div class="script-block">
+      <pre class="script-pre">${a.content}</pre>
+    </div>
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Invoke with: <kbd style="background:#21262d;padding:2px 6px;border-radius:4px;">/${agentKey}</kbd> or via team-dispatcher</p>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function openCmdModal(cmdKey){
+  const c=COMMANDS_DATA[cmdKey];if(!c)return;
+  document.getElementById('modalTitle').textContent=c.title;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${c.color}22;color:${c.color};">Command</span>`;
+  document.getElementById('modalBody').innerHTML=`
+    <p style="margin-bottom:14px;">${c.desc}</p>
+    <p class="path-pill">${c.path}</p>
+    <div class="script-block">
+      <pre class="script-pre">${c.content}</pre>
+    </div>
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Type <kbd style="background:#21262d;padding:2px 6px;border-radius:4px;">${c.title}</kbd> in Claude to use</p>`;
+  document.getElementById('modal').classList.add('open');
+}
 document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
 // ============================================================
@@ -1349,7 +1648,7 @@ function switchTab(id,el){
 }
 function goToTab(id){
   const tabs=document.querySelectorAll('.tab');
-  const tabMap={graph:0,profiles:1,skills:2,hooks:3,mcps:4,memory:5};
+  const tabMap={graph:0,profiles:1,skills:2,hooks:3,mcps:4,rules:5,agents:6,commands:7,plugins:8,memory:9};
   const idx=tabMap[id];
   if(idx!==undefined)switchTab(id,tabs[idx]);
 }
