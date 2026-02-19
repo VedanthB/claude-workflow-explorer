@@ -942,17 +942,16 @@ const MCPS_DATA=[
     {icon:'🕶',name:'chrome-devtools',desc:'Advanced Chrome DevTools — navigate pages, click, fill forms, take screenshots, evaluate JS.',src:'~/.mcp.json',tools:'navigate_page, click, fill, take_screenshot, evaluate_script, list_network_requests',docs:'https://github.com/dmontagu/chrome-devtools-mcp',config:'Direct Chrome DevTools Protocol access for automation tasks.'},
   ]},
   {group:'Data & Search',items:[
-    {icon:'🗄',name:'supabase',desc:'Full Supabase access — execute SQL, list tables, manage migrations, deploy edge functions, get logs.',src:'~/.mcp.json',tools:'execute_sql, list_tables, apply_migration, deploy_edge_function, get_logs',docs:'https://supabase.com/docs/guides/getting-started/mcp',config:'Configured with SUPABASE_ACCESS_TOKEN. Access to all projects under your Supabase org.',jsonConfig:`// ~/.mcp.json
+    {icon:'🗄',name:'supabase',desc:'Full Supabase access — execute SQL, list tables, manage migrations, deploy edge functions, get logs.',src:'~/.mcp.json',tools:'execute_sql, list_tables, apply_migration, deploy_edge_function, get_logs',docs:'https://supabase.com/docs/guides/getting-started/mcp',config:'Your actual config from ~/.mcp.json (access token hidden)',jsonConfig:`// From ~/.mcp.json — YOUR ACTUAL CONFIG
 "supabase": {
   "command": "npx",
   "args": [
     "-y",
     "@supabase/mcp-server-supabase@latest",
     "--access-token",
-    "<SUPABASE_ACCESS_TOKEN>"
+    "sbp_xxxxxxxxxxxxxxxxxxxxx"
   ]
-}
-// Get token: supabase.com → Account → Access Tokens`},
+}`},
     {icon:'🔍',name:'grok-search',desc:'Web search and fetch using Grok (xAI) API. Supports model switching and built-in tools toggle.',src:'~/.mcp.json',tools:'web_search, web_fetch, get_config_info, switch_model',docs:'https://docs.x.ai/docs',config:'Requires GROK_API_KEY (XAI_API_KEY). Uses grok-2 by default.',jsonConfig:`// ~/.mcp.json
 "grok-search": {
   "command": "npx",
@@ -1796,30 +1795,38 @@ function openRuleModal(ruleKey){
 }
 
 function openAgentModal(agentKey){
-  const a=AGENTS_DATA[agentKey];if(!a)return;
-  document.getElementById('modalTitle').textContent=a.title;
-  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${a.color}22;color:${a.color};">Agent</span>`;
+  const a=AGENTS_DATA[agentKey];
+  const title = a ? a.title : agentKey.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const color = a ? a.color : '#bc8cff';
+  const desc = a ? a.desc : 'Agent from ~/.claude/agents/';
+  const content = a ? a.content : `# ${title}\n\nAgent file: ~/.claude/agents/${agentKey}.md\n\nThis agent is available in your Claude Code setup. Use /${agentKey} to invoke it, or use team-dispatcher to spawn it as part of a team.\n\nTo view full agent documentation, check: ~/.claude/agents/${agentKey}.md`;
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${color}22;color:${color};">Agent</span>`;
   document.getElementById('modalBody').innerHTML=`
-    <p style="margin-bottom:14px;">${a.desc}</p>
-    <p class="path-pill">${a.path}</p>
+    <p style="margin-bottom:14px;">${desc}</p>
+    <p class="path-pill">~/.claude/agents/${agentKey}.md</p>
     <div class="script-block">
-      <pre class="script-pre">${a.content}</pre>
+      <pre class="script-pre">${content}</pre>
     </div>
     <p style="font-size:11px;color:#8b949e;margin-top:10px;">Invoke with: <kbd style="background:#21262d;padding:2px 6px;border-radius:4px;">/${agentKey}</kbd> or via team-dispatcher</p>`;
   document.getElementById('modal').classList.add('open');
 }
 
 function openCmdModal(cmdKey){
-  const c=COMMANDS_DATA[cmdKey];if(!c)return;
-  document.getElementById('modalTitle').textContent=c.title;
-  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${c.color}22;color:${c.color};">Command</span>`;
+  const c=COMMANDS_DATA[cmdKey];
+  const title = c ? c.title : '/' + cmdKey;
+  const color = c ? c.color : '#58a6ff';
+  const desc = c ? c.desc : 'Command from ~/.claude/commands/';
+  const content = c ? c.content : `# ${title}\n\nCommand file: ~/.claude/commands/${cmdKey}.md\n\nThis command is available in your Claude Code setup. Type ${title} to use it.\n\nTo view full command documentation, check: ~/.claude/commands/${cmdKey}.md`;
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${color}22;color:${color};">Command</span>`;
   document.getElementById('modalBody').innerHTML=`
-    <p style="margin-bottom:14px;">${c.desc}</p>
-    <p class="path-pill">${c.path}</p>
+    <p style="margin-bottom:14px;">${desc}</p>
+    <p class="path-pill">~/.claude/commands/${cmdKey}.md</p>
     <div class="script-block">
-      <pre class="script-pre">${c.content}</pre>
+      <pre class="script-pre">${content}</pre>
     </div>
-    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Type <kbd style="background:#21262d;padding:2px 6px;border-radius:4px;">${c.title}</kbd> in Claude to use</p>`;
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Type <kbd style="background:#212062d;padding:2px 6px;border-radius:4px;">${title}</kbd> in Claude to use</p>`;
   document.getElementById('modal').classList.add('open');
 }
 document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
