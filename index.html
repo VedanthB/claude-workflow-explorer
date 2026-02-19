@@ -134,6 +134,23 @@ kbd{background:#161b22;border:1px solid #30363d;padding:2px 6px;border-radius:4p
 .modal-link{color:#58a6ff;text-decoration:none;font-size:12px}
 .modal-link:hover{text-decoration:underline}
 
+/* MODAL TABS */
+.modal-tabs{display:flex;gap:0;border-bottom:1px solid #21262d;margin:0 0 16px;}
+.modal-tab{padding:7px 16px;font-size:12px;color:#8b949e;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;}
+.modal-tab.active{color:#e6edf3;border-bottom-color:#58a6ff;}
+.modal-tab:hover{color:#e6edf3;}
+.modal-tab-pane{display:none;}
+.modal-tab-pane.active{display:block;}
+.script-block{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:32px 14px 14px;position:relative;margin-top:8px;}
+.script-pre{font-size:10.5px;color:#e6edf3;font-family:'SF Mono',Monaco,monospace;white-space:pre;overflow-x:auto;line-height:1.6;margin:0;}
+.copy-btn-abs{position:absolute;top:8px;right:8px;background:#21262d;border:1px solid #30363d;color:#8b949e;padding:3px 10px;border-radius:4px;font-size:10px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.copy-btn-abs:hover{color:#e6edf3;border-color:#58a6ff;}
+.skills-info-banner{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:14px 16px;margin-bottom:16px;border-left:3px solid #bc8cff;}
+.sib-title{font-size:12px;font-weight:700;color:#bc8cff;margin-bottom:6px;}
+.sib-body{font-size:11px;color:#8b949e;line-height:1.7;}
+.sib-body code{background:#161b22;border:1px solid #21262d;padding:1px 5px;border-radius:3px;font-size:10.5px;color:#bc8cff;}
+.path-pill{font-size:10px;color:#8b949e;font-family:monospace;background:#0d1117;border:1px solid #21262d;padding:3px 8px;border-radius:4px;display:inline-block;margin-bottom:10px;}
+
 @media(max-width:700px){.profile-grid,.grid3,.grid2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -234,6 +251,11 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
 <div id="skillsPanel" class="panel">
   <h2>Skills</h2>
   <p class="subtitle">All available skills — custom, Anthropic, and plugin-provided. Click any card for details.</p>
+  <div class="skills-info-banner">
+    <div class="sib-title">&#x26A1; Skills load on-demand — not every prompt</div>
+    <div class="sib-body">Skills are <strong>never auto-loaded</strong> into your context window. They only activate when you invoke them by name: <code>/skill-name</code>. This means you can install hundreds of skills with <strong>zero prompt overhead</strong> — only the ones you call get loaded.<br><br>
+    Some hooks enforce this — <code>superpowers-enforcer.sh</code> reads the session transcript to check if you invoked a thinking skill before Edit/Write. If not, it blocks the tool call. This is how hooks "check skill names" — they grep the transcript JSON for <code>"skill":"superpowers:*"</code> pattern.</div>
+  </div>
   <div class="skill-toolbar">
     <input type="text" id="skillSearch" placeholder="Search skills..." oninput="filterSkills()" style="max-width:300px;">
     <div class="cat-chips" id="catChips"></div>
@@ -337,7 +359,38 @@ cd ~/Documents/GitHub-Work/jasonemermd && pnpm dev</div></div>
 // DATA
 // ============================================================
 const SKILLS=[
-  {n:'claude-code-guide',c:'cc',d:'Master guide for using Claude Code effectively — configuration templates, prompt patterns, best practices.',u:'Use when you need guidance on Claude Code features, hooks, MCP servers, slash commands, or workflow optimization.'},
+  {n:'claude-code-guide',c:'cc',d:'Master guide for using Claude Code effectively — configuration templates, prompt patterns, best practices.',u:'Use when you need guidance on Claude Code features, hooks, MCP servers, slash commands, or workflow optimization.',path:'~/.claude/skills/claude-code-guide/SKILL.md',skillmd:`---
+name: claude-code-guide
+description: Master guide for using Claude Code effectively
+license: MIT
+---
+
+# Claude Code Guide
+
+## Configuration
+- **Global**: \`~/.claude/CLAUDE.md\` — applies to all projects
+- **Project**: \`CLAUDE.md\` in repo root — checked into git
+- **Multi-profile**: \`CLAUDE_CONFIG_DIR=~/.claude-foo claude\`
+
+## Thinking Keywords
+Trigger extended thinking by including these in your message:
+- "think" → standard thinking
+- "think hard" → deeper (32k token budget)
+- "ultrathink" → maximum budget
+
+## Skills System
+Skills load ON-DEMAND — not every prompt. Zero overhead until invoked:
+  /skill-name
+
+## Debugging
+- Use \`/doctor\` to check tool availability
+- Check \`~/.claude/logs/\` for hook output
+- Run \`claude --debug\` for verbose output
+
+## Best Practices
+- Use /compact before context fills (preserves transcript)
+- Commit CLAUDE.md to repos for team-wide rules
+- Hooks run OUTSIDE context — can't be overridden by prompts`},
   {n:'agent-md-refactor',c:'cc',d:'Refactor bloated AGENTS.md or CLAUDE.md to follow best practices and reduce token waste.',u:'Use when your CLAUDE.md has grown too large or when you want to optimize instruction files for token efficiency.'},
   {n:'skill-creator',c:'cc',d:'Guide for creating effective skills. Use when users want to create custom skills or plugins.',u:'Use when you want to build a new skill to automate a repeated workflow or share expertise with the team.'},
   {n:'context-window-management',c:'cc',d:'Strategies for managing LLM context windows including summarization, trimming, routing.',u:'Use when approaching context limits, or when designing multi-step agents that need to handle long sessions.'},
@@ -353,9 +406,62 @@ const SKILLS=[
   {n:'writing-plans-enhanced',c:'cc',d:'Enhanced planning skill that chains to team-dispatcher after plan creation.',u:'Use as the default planning skill — it writes a plan then automatically routes to the right execution mode.'},
   {n:'computer-use-agents',c:'cc',d:'Build AI agents that interact with computers like humans — viewing screens, clicking, typing.',u:'Use when building agents that need to control desktop or browser UIs programmatically.'},
   {n:'mcp-builder',c:'cc',d:'Guide for creating high-quality MCP servers that enable LLM tool use.',u:'Use when you want to build a custom MCP server to give Claude access to new tools or APIs.'},
-  {n:'playground:playground',c:'cc',d:'Creates interactive HTML playgrounds — self-contained single-file explorers.',u:'Use to build interactive demos, dashboards, or explorers (like this one!) as single HTML files.'},
+  {n:'playground:playground',c:'cc',d:'Creates interactive HTML playgrounds — self-contained single-file explorers.',u:'Use to build interactive demos, dashboards, or explorers (like this one!) as single HTML files.',path:'~/.claude/skills/playground/SKILL.md',skillmd:`---
+name: playground
+description: Creates interactive HTML playgrounds — self-contained explorers
+---
+
+# Playground Skill
+
+## What it builds
+Single-file HTML tools that anyone can open in a browser:
+- Interactive dashboards (like this explorer!)
+- Data visualizers
+- Configuration explorers
+- Concept demos and tutorials
+
+## Design Principles
+1. **Self-contained**: no external CDN dependencies
+2. **Dark theme by default**: #0d1117 background (GitHub dark)
+3. **Monospace font**: SF Mono, Monaco, Cascadia Code
+4. **Tabbed layout**: panel per concept, sticky nav
+5. **Data-driven**: all content in JS objects at top of file
+
+## How to invoke
+  /playground  "describe what you want to explore"
+
+## Output
+Writes to /tmp/<name>.html — open directly in browser.
+Useful for: architecture exploration, team onboarding,
+client demos, documenting complex systems.`},
   // Frontend
-  {n:'frontend-design',c:'fe',d:'Create distinctive, production-grade frontend interfaces with high design quality.',u:'Use for any frontend implementation requiring strong visual design and component architecture.'},
+  {n:'frontend-design',c:'fe',d:'Create distinctive, production-grade frontend interfaces with high design quality.',u:'Use for any frontend implementation requiring strong visual design and component architecture.',path:'~/.claude/skills/frontend-design/SKILL.md',skillmd:`---
+name: frontend-design
+description: Production-grade frontend with high design quality
+---
+
+# Frontend Design
+
+## Design Thinking Framework
+Before writing any component, answer:
+1. What is the primary user action on this screen?
+2. What is the visual hierarchy?
+3. What feedback does the user need on state change?
+
+## Aesthetics
+- Glass morphism + dark base for dashboards
+- Micro-animations: 150–300ms for state changes
+- Typography: 1 display font + 1 mono font max
+- Neutral palette + 1 accent color + semantic colors
+
+## Component Rules
+- Every component < 200 lines
+- Extract all logic into custom hooks
+- No inline styles — Tailwind or CSS modules only
+- Props interface at the top of every file
+
+## Stack Preference
+Magic UI (21st.dev) > shadcn/ui > Tailwind custom`},
   {n:'ui-ux-pro-max',c:'fe',d:'UI/UX design intelligence. 50 styles, 21 palettes, 50 font pairings, 20 charts.',u:'Use when making design system choices, color palette decisions, or layout architecture decisions.'},
   {n:'ui-design-system',c:'fe',d:'UI design system toolkit including design token generation, component library management.',u:'Use when building or extending a design system, documenting components, or creating design tokens.'},
   {n:'scroll-experience',c:'fe',d:'Expert in building immersive scroll-driven experiences — parallax storytelling, scroll animations.',u:'Use for marketing pages or portfolio sites that need engaging scroll-driven animations.'},
@@ -423,7 +529,33 @@ const SKILLS=[
   {n:'requirements-clarity',c:'prod',d:'Clarify ambiguous requirements through focused dialogue before implementation.',u:'Use at the start of any ambiguous feature request to align on scope before building.'},
   {n:'ceo-advisor',c:'prod',d:'Executive leadership guidance for strategic decision-making.',u:'Use for high-level strategy, org design, or fundraising narrative questions.'},
   // Engineering
-  {n:'tdd-workflow',c:'eng',d:'Enforces TDD (RED > GREEN > REFACTOR). Use when writing features, fixing bugs, or refactoring.',u:'Use for any feature implementation — write the test first, then implement.'},
+  {n:'tdd-workflow',c:'eng',d:'Enforces TDD (RED > GREEN > REFACTOR). Use when writing features, fixing bugs, or refactoring.',u:'Use for any feature implementation — write the test first, then implement.',path:'~/.claude/skills/tdd-workflow/SKILL.md',skillmd:`---
+name: tdd-workflow
+description: Enforces Test-Driven Development workflow
+---
+
+# TDD Workflow
+
+## The Cycle
+1. **RED**: Write a failing test first
+2. **GREEN**: Write minimal code to make it pass
+3. **REFACTOR**: Clean up without breaking tests
+
+## Coverage Requirements
+- Minimum: **80%** overall
+- Unit tests: all business logic functions
+- Integration: all API endpoints
+- E2E: critical user flows (Playwright)
+
+## Test Structure
+- Unit: \`*.test.ts\` or \`*.spec.ts\`
+- Integration: \`*.integration.test.ts\`
+- E2E: \`tests/e2e/*.e2e.ts\`
+
+## Key Principle
+Fix implementation, not tests (unless tests are wrong).
+Run tests in watch mode during development:
+  pnpm test --watch`},
   {n:'senior-qa',c:'eng',d:'Comprehensive QA and testing skill for quality assurance, test automation.',u:'Use for setting up testing infrastructure, writing test plans, or reviewing test coverage.'},
   {n:'security-review',c:'eng',d:'Use when adding authentication, handling user input, working with secrets.',u:'Use before any auth, payments, or data handling code reaches production.'},
   {n:'docker-expert',c:'eng',d:'Docker containerization expert with deep knowledge of multi-stage builds.',u:'Use for writing Dockerfiles, docker-compose configs, or container optimization.'},
@@ -525,9 +657,56 @@ const HOOKS_DATA=[
     {name:'port-kill-guard',cmd:'bash ~/.claude/hooks/port-kill-guard.sh',detail:'Intercepts Bash calls that would kill processes on ports 3000 or 8000. If found, returns a block signal so Claude asks for user confirmation first.',why:"Prevents Claude from accidentally killing your dev server mid-session."},
     {name:'read-before-write',cmd:'bash ~/.claude/hooks/read-before-write.sh',detail:'Checks if a Write tool call is targeting an existing file that has not been Read in this session. If so, blocks and requires a Read first.',why:'Prevents Claude from overwriting files with unseen content — a common cause of accidental data loss.'},
     {name:'git-safety',cmd:'bash ~/.claude/hooks/git-safety.sh',detail:'Blocks destructive git commands: git push --force to main/master, git reset --hard, git clean -f, git branch -D on protected branches. Returns a descriptive error message.',why:'Git operations that destroy history or data are irreversible. This hook catches them before they run.'},
+    {name:'superpowers-enforcer',cmd:'bash ~/.claude/hooks/superpowers-enforcer.sh',detail:'Scans the session transcript JSON for "skill":"superpowers:*" or specific skill invocations (tdd-workflow, frontend-design, security-review). If Edit or Write is attempted without a thinking skill being invoked first, it blocks the tool call and asks you to invoke a skill first.',why:'Enforces your workflow rule: always think first, then write. This is how hooks "check skill names" — the hook greps the transcript JSON file for the skill invocation pattern, then decides to allow or deny the tool call.',script:`#!/bin/bash
+# PreToolUse hook — enforces skill-before-edit workflow
+INPUT=$(cat)
+TOOL_NAME=$(echo "$INPUT" | jq -r '.tool_name // empty')
+
+# Only guard Edit and Write tool calls
+if [[ "$TOOL_NAME" != "Edit" && "$TOOL_NAME" != "Write" ]]; then
+    exit 0
+fi
+
+TRANSCRIPT_PATH=$(echo "$INPUT" | jq -r '.transcript_path // empty')
+SKILL_INVOKED=false
+
+if [[ -n "$TRANSCRIPT_PATH" && -f "$TRANSCRIPT_PATH" ]]; then
+    # Check if superpowers skill was invoked this session
+    if grep -qE '"skill"[[:space:]]*:[[:space:]]*"superpowers:' "$TRANSCRIPT_PATH" 2>/dev/null; then
+        SKILL_INVOKED=true
+    fi
+    # Also allow tdd-workflow, frontend-design, security-review directly
+    if grep -qE '"skill"[[:space:]]*:[[:space:]]*"(tdd-workflow|frontend-design|security-review)"' "$TRANSCRIPT_PATH" 2>/dev/null; then
+        SKILL_INVOKED=true
+    fi
+fi
+
+if [[ "$SKILL_INVOKED" == "false" ]]; then
+    echo '{"permissionDecision":"deny","hookSpecificOutput":{"message":"No thinking skill invoked. Run /superpowers, /tdd-workflow, or /frontend-design first."}}'
+fi`},
   ]},
   {event:'PostToolUse',color:'#e3b341',stageId:'post',hooks:[
-    {name:'context-monitor',cmd:'bash ~/.claude/hooks/context-monitor.sh',detail:'Fires on Edit|Write|Bash tool calls. Reads context_window.used_percentage from the JSON input passed to the hook. Prints a warning when context hits 50%, 60%, and 75%. This is the hook you see firing in your sessions.',why:'Context limits sneak up fast in long coding sessions. Early warnings let you /compact before losing the thread.'},
+    {name:'context-monitor',cmd:'bash ~/.claude/hooks/context-monitor.sh',detail:'Fires on Edit|Write|Bash tool calls. Reads context_window.used_percentage from the JSON input passed to the hook. Prints a warning when context hits 50%, 60%, and 75%. This is the hook you see firing in your sessions.',why:'Context limits sneak up fast in long coding sessions. Early warnings let you /compact before losing the thread.',script:`#!/bin/bash
+# PostToolUse hook — fires after every tool call
+INPUT=$(cat)
+
+# Read context % from JSON input (Claude Code passes this)
+CONTEXT_PCT=$(echo "$INPUT" | jq -r '.context_window.used_percentage // 0' 2>/dev/null)
+
+# Fallback: estimate from transcript file size
+if [[ "$CONTEXT_PCT" == "0" || -z "$CONTEXT_PCT" ]]; then
+    TRANSCRIPT=$(echo "$INPUT" | jq -r '.transcript_path // empty' 2>/dev/null)
+    if [[ -n "$TRANSCRIPT" && -f "$TRANSCRIPT" ]]; then
+        SIZE_KB=$(du -k "$TRANSCRIPT" | cut -f1)
+        if [[ "$SIZE_KB" -gt 300 ]]; then CONTEXT_PCT=65
+        elif [[ "$SIZE_KB" -gt 200 ]]; then CONTEXT_PCT=50; fi
+    fi
+fi
+
+# Alert when >= 60%
+if [[ "$CONTEXT_PCT" -ge 60 ]]; then
+    printf '{"hookSpecificOutput":{"additionalContext":"Context at ~%s%%. Run /compact to save context."}}\n' "$CONTEXT_PCT"
+fi`},
     {name:'auto-format',cmd:'bash ~/.claude/hooks/auto-format.sh',detail:'After Write/Edit on .ts/.tsx/.js files, runs prettier. After .py files, runs black. Outputs the formatted content back to stdout so Claude can see what changed.',why:'Keeps code style consistent without requiring manual formatting steps.'},
     {name:'write-logger',cmd:'bash ~/.claude/hooks/write-logger.sh',detail:'Appends an audit log entry to ~/.claude/logs/writes.log: timestamp, tool name, file path, and operation. Useful for session replays and debugging.',why:'Creates a full audit trail of every file Claude touches. Invaluable when debugging why something changed.'},
     {name:'lint-check',cmd:'bash ~/.claude/hooks/lint-check.sh',detail:'Runs ESLint on .ts/.tsx/.js files after edits. Outputs issues as JSON. Claude can read this output and fix lint errors proactively.',why:'Catches lint errors immediately rather than waiting for the next CI run.'},
@@ -541,16 +720,65 @@ const HOOKS_DATA=[
     {name:'changelog-reminder',cmd:'bash ~/.claude/hooks/changelog-reminder.sh',detail:'Checks if any files in known project dirs (aingel-eq-ops, jasonemermd) were modified during this session. If so, prints a reminder to update the Obsidian changelog.',why:'CLAUDE.md requires changelog updates after every project session. This hook makes sure you never forget.'},
   ]},
   {event:'PreCompact',color:'#ffa657',stageId:'compact',hooks:[
-    {name:'pre-compact-backup',cmd:'bash ~/.claude/hooks/pre-compact-backup.sh',detail:'Saves the full session transcript to ~/.claude/compact-backups/YYYY-MM-DD-HH-MM.jsonl before compaction. Logs the event to ~/.claude/logs/compactions.log. Works for both manual (/compact) and automatic compaction.',why:'Compaction permanently removes context. This hook ensures you can always retrieve what was discussed before the compact.'},
+    {name:'pre-compact-backup',cmd:'bash ~/.claude/hooks/pre-compact-backup.sh',detail:'Saves the full session transcript to ~/.claude/compact-backups/YYYY-MM-DD-HH-MM.jsonl before compaction. Logs the event to ~/.claude/logs/compactions.log. Works for both manual (/compact) and automatic compaction.',why:'Compaction permanently removes context. This hook ensures you can always retrieve what was discussed before the compact.',script:`#!/bin/bash
+# PreCompact hook — fires before /compact (manual or auto)
+INPUT=$(cat)
+TRIGGER=$(echo "$INPUT" | jq -r '.trigger // "auto"')
+SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // "unknown"')
+CONTEXT_USED=$(echo "$INPUT" | jq -r '.context_window.used_percentage // 0')
+BACKUP_DIR="$HOME/.claude/backups/transcripts"
+
+mkdir -p "$BACKUP_DIR"
+
+# Log the compaction event
+TIMESTAMP=$(date -Iseconds)
+echo "{\\"timestamp\\":\\"$TIMESTAMP\\",\\"trigger\\":\\"$TRIGGER\\",\\"context\\":\\"$CONTEXT_USED%\\",\\"session\\":\\"$SESSION_ID\\"}" >> "$BACKUP_DIR/compaction_log.jsonl"
+
+if [[ "$TRIGGER" == "manual" ]]; then
+    echo "Manual compaction — logged to compaction_log.jsonl"
+fi`},
   ]},
 ];
 
 const MCPS_DATA=[
   {group:'Productivity & Communication',items:[
-    {icon:'💬',name:'slack-local',desc:'Post messages, read channel history, reply to threads, add reactions, get user profiles.',src:'~/.mcp.json',tools:'slack_post_message, slack_get_channel_history, slack_reply_to_thread, slack_add_reaction, slack_get_users',docs:'https://api.slack.com/docs',config:'Configured with SLACK_BOT_TOKEN env var. Works with workspace T06CVPGLSCU.'},
-    {icon:'📝',name:'obsidian',desc:'Read and write notes, search, manage tags, get vault stats, update frontmatter.',src:'~/.mcp.json',tools:'read_note, write_note, patch_note, search_notes, manage_tags',docs:'https://obsidian.md',config:'Points to ~/Desktop/04_Documents/Notes/second-brain-obsidian/ (v2 vault layout).'},
-    {icon:'📋',name:'jira',desc:'Read/create/update/transition Jira tickets. Search with JQL. Manage sprints and boards.',src:'~/.mcp.json',tools:'get-issue, create-issue, search-issues, transition-issue, add-comment, get-sprints',docs:'https://developer.atlassian.com/cloud/jira/platform/rest/v3/',config:'Workspace: krazimo.atlassian.net. MCP patched for POST /search/jql at ~/.claude/mcp-servers/mcp-jira-server/'},
-    {icon:'🔲',name:'linear',desc:'Manage issues, projects, cycles, and team workflows in Linear.',src:'plugin',tools:'list_issues, create_issue, update_issue, list_projects',docs:'https://linear.app/docs/api',config:'Loaded via Linear plugin. Requires LINEAR_API_KEY env var.'},
+    {icon:'💬',name:'slack-local',desc:'Post messages, read channel history, reply to threads, add reactions, get user profiles.',src:'~/.mcp.json',tools:'slack_post_message, slack_get_channel_history, slack_reply_to_thread, slack_add_reaction, slack_get_users',docs:'https://api.slack.com/docs',config:'Configured with SLACK_BOT_TOKEN env var. Works with workspace T06CVPGLSCU.',jsonConfig:`// ~/.mcp.json
+"slack-local": {
+  "command": "npx",
+  "args": ["-y", "@modelcontextprotocol/server-slack"],
+  "env": {
+    "SLACK_BOT_TOKEN": "<YOUR_SLACK_BOT_TOKEN>",
+    "SLACK_TEAM_ID": "<YOUR_WORKSPACE_ID>"
+  }
+}`},
+    {icon:'📝',name:'obsidian',desc:'Read and write notes, search, manage tags, get vault stats, update frontmatter.',src:'~/.mcp.json',tools:'read_note, write_note, patch_note, search_notes, manage_tags',docs:'https://obsidian.md',config:'Points to ~/Desktop/04_Documents/Notes/second-brain-obsidian/ (v2 vault layout).',jsonConfig:`// ~/.mcp.json
+"obsidian": {
+  "command": "npx",
+  "args": [
+    "-y",
+    "@modelcontextprotocol/server-obsidian",
+    "--vault",
+    "~/path/to/your/obsidian-vault"
+  ]
+}`},
+    {icon:'📋',name:'jira',desc:'Read/create/update/transition Jira tickets. Search with JQL. Manage sprints and boards.',src:'~/.mcp.json',tools:'get-issue, create-issue, search-issues, transition-issue, add-comment, get-sprints',docs:'https://developer.atlassian.com/cloud/jira/platform/rest/v3/',config:'Workspace: krazimo.atlassian.net. MCP patched for POST /search/jql at ~/.claude/mcp-servers/mcp-jira-server/',jsonConfig:`// ~/.mcp.json (using patched local build)
+"jira": {
+  "command": "node",
+  "args": ["~/.claude/mcp-servers/mcp-jira-server/dist/index.js"],
+  "env": {
+    "JIRA_HOST": "your-org.atlassian.net",
+    "JIRA_EMAIL": "<YOUR_EMAIL>",
+    "JIRA_API_TOKEN": "<YOUR_JIRA_API_TOKEN>"
+  }
+}
+// Or use npx version:
+// "args": ["-y", "@anthropic/mcp-server-jira"]`},
+    {icon:'🔲',name:'linear',desc:'Manage issues, projects, cycles, and team workflows in Linear.',src:'plugin',tools:'list_issues, create_issue, update_issue, list_projects',docs:'https://linear.app/docs/api',config:'Loaded via Linear plugin. Requires LINEAR_API_KEY env var.',jsonConfig:`// Loaded via plugin — not in ~/.mcp.json directly
+// Install with:
+//   /install-plugin linear  (in Claude Code)
+//
+// Requires LINEAR_API_KEY in your shell environment:
+//   export LINEAR_API_KEY=lin_api_xxxxxxxxxxxxxxxx`},
   ]},
   {group:'Browser & Visual',items:[
     {icon:'🌐',name:'browser-tools',desc:'Console logs, network requests, screenshots, accessibility audits, performance audits via Chrome DevTools.',src:'~/.mcp.json',tools:'takeScreenshot, getConsoleLogs, getNetworkErrors, runAccessibilityAudit, runPerformanceAudit',docs:'https://github.com/AgentDeskAI/browser-tools-mcp',config:'Connects to Chrome DevTools Protocol. Chrome must be running with remote debugging enabled.'},
@@ -558,12 +786,49 @@ const MCPS_DATA=[
     {icon:'🕶',name:'chrome-devtools',desc:'Advanced Chrome DevTools — navigate pages, click, fill forms, take screenshots, evaluate JS.',src:'~/.mcp.json',tools:'navigate_page, click, fill, take_screenshot, evaluate_script, list_network_requests',docs:'https://github.com/dmontagu/chrome-devtools-mcp',config:'Direct Chrome DevTools Protocol access for automation tasks.'},
   ]},
   {group:'Data & Search',items:[
-    {icon:'🗄',name:'supabase',desc:'Full Supabase access — execute SQL, list tables, manage migrations, deploy edge functions, get logs.',src:'~/.mcp.json',tools:'execute_sql, list_tables, apply_migration, deploy_edge_function, get_logs',docs:'https://supabase.com/docs/guides/getting-started/mcp',config:'Configured with SUPABASE_ACCESS_TOKEN. Access to all projects under your Supabase org.'},
-    {icon:'🔍',name:'grok-search',desc:'Web search and fetch using Grok (xAI) API. Supports model switching and built-in tools toggle.',src:'~/.mcp.json',tools:'web_search, web_fetch, get_config_info, switch_model',docs:'https://docs.x.ai/docs',config:'Requires GROK_API_KEY (XAI_API_KEY). Uses grok-2 by default.'},
-    {icon:'🕷',name:'firecrawl',desc:'Web scraping and crawling at scale. Scrape, map, search, extract structured data from any URL.',src:'~/.mcp.json',tools:'firecrawl_scrape, firecrawl_crawl, firecrawl_search, firecrawl_extract',docs:'https://docs.firecrawl.dev/',config:'Requires FIRECRAWL_API_KEY env var. Converts web pages to clean Markdown.'},
+    {icon:'🗄',name:'supabase',desc:'Full Supabase access — execute SQL, list tables, manage migrations, deploy edge functions, get logs.',src:'~/.mcp.json',tools:'execute_sql, list_tables, apply_migration, deploy_edge_function, get_logs',docs:'https://supabase.com/docs/guides/getting-started/mcp',config:'Configured with SUPABASE_ACCESS_TOKEN. Access to all projects under your Supabase org.',jsonConfig:`// ~/.mcp.json
+"supabase": {
+  "command": "npx",
+  "args": [
+    "-y",
+    "@supabase/mcp-server-supabase@latest",
+    "--access-token",
+    "<SUPABASE_ACCESS_TOKEN>"
+  ]
+}
+// Get token: supabase.com → Account → Access Tokens`},
+    {icon:'🔍',name:'grok-search',desc:'Web search and fetch using Grok (xAI) API. Supports model switching and built-in tools toggle.',src:'~/.mcp.json',tools:'web_search, web_fetch, get_config_info, switch_model',docs:'https://docs.x.ai/docs',config:'Requires GROK_API_KEY (XAI_API_KEY). Uses grok-2 by default.',jsonConfig:`// ~/.mcp.json
+"grok-search": {
+  "command": "npx",
+  "args": ["-y", "@xai/grok-mcp"],
+  "env": {
+    "XAI_API_KEY": "<YOUR_XAI_API_KEY>"
+  }
+}
+// Get key: console.x.ai`},
+    {icon:'🕷',name:'firecrawl',desc:'Web scraping and crawling at scale. Scrape, map, search, extract structured data from any URL.',src:'~/.mcp.json',tools:'firecrawl_scrape, firecrawl_crawl, firecrawl_search, firecrawl_extract',docs:'https://docs.firecrawl.dev/',config:'Requires FIRECRAWL_API_KEY env var. Converts web pages to clean Markdown.',jsonConfig:`// ~/.mcp.json
+"firecrawl": {
+  "command": "npx",
+  "args": ["-y", "firecrawl-mcp"],
+  "env": {
+    "FIRECRAWL_API_KEY": "<YOUR_FIRECRAWL_API_KEY>"
+  }
+}
+// Get key: firecrawl.dev → Dashboard → API Keys`},
   ]},
   {group:'Development Tools',items:[
-    {icon:'🐙',name:'github',desc:'GitHub API access — repos, PRs, issues, code search, file operations, branch management.',src:'plugin',tools:'create_issue, create_pull_request, search_code, get_file_contents, push_files',docs:'https://github.com/github/github-mcp-server',config:'Requires GITHUB_PERSONAL_ACCESS_TOKEN. Active account: VedanthB (personal).'},
+    {icon:'🐙',name:'github',desc:'GitHub API access — repos, PRs, issues, code search, file operations, branch management.',src:'plugin',tools:'create_issue, create_pull_request, search_code, get_file_contents, push_files',docs:'https://github.com/github/github-mcp-server',config:'Requires GITHUB_PERSONAL_ACCESS_TOKEN. Active account: VedanthB (personal).',jsonConfig:`// Loaded via plugin — not in ~/.mcp.json directly
+// Install with:
+//   /install-plugin github  (in Claude Code)
+//
+// Requires env var:
+//   export GITHUB_PERSONAL_ACCESS_TOKEN=ghp_xxxxxxxxxxxxxxxx
+//
+// Or for SSE mode in ~/.mcp.json:
+// "github": {
+//   "type": "sse",
+//   "url": "https://api.githubcopilot.com/mcp/"
+// }`},
     {icon:'📚',name:'context7',desc:'Up-to-date library documentation and code examples for any framework or package.',src:'plugin',tools:'resolve-library-id, query-docs',docs:'https://context7.com/',config:'Loaded via context7 plugin. No API key needed.'},
     {icon:'🧠',name:'memory',desc:'Persistent knowledge graph memory across sessions. Store entities, relations, and observations.',src:'plugin',tools:'create_entities, add_observations, search_nodes, open_nodes',docs:'https://github.com/modelcontextprotocol/servers/tree/main/src/memory',config:'Stores a knowledge graph in ~/.claude/memory/ by default.'},
     {icon:'🪡',name:'stitch',desc:'Multi-model AI stitching — chain models together for complex workflows.',src:'plugin',tools:'stitch_models, chain_prompts',docs:'https://stitch.ai/',config:'Loaded via stitch plugin.'},
@@ -890,25 +1155,45 @@ function initHooks(){
 function openHookModal(stageIdx, hookName){
   const stage=HOOKS_DATA[stageIdx];if(!stage)return;
   const h=stage.hooks.find(hk=>hk.name===hookName);if(!h)return;
+  MODAL_DATA.script=h.script||null;
   document.getElementById('modalTitle').textContent=h.name;
   document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${stage.color}22;color:${stage.color};">${stage.event}</span>`;
+  const rawTab=h.script?`<div class="modal-tab" onclick="switchModalTab(this,'raw')">Raw Script</div>`:'';
+  const rawPane=h.script?`<div class="modal-tab-pane" id="mtab-raw">
+    <div class="script-block">
+      <button class="copy-btn-abs" onclick="copyModalData('script',this)">Copy</button>
+      <pre class="script-pre" id="hookScriptPre"></pre>
+    </div>
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Path: <code style="font-size:10px;color:#58a6ff;">~/.claude/hooks/${h.name}.sh</code></p>
+  </div>`:'';
   document.getElementById('modalBody').innerHTML=`
-    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
-      <div class="modal-section-title">Command</div>
-      <div class="cmd-block"><div class="cmd-text">${h.cmd}</div></div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchModalTab(this,'overview')">Overview</div>
+      ${rawTab}
     </div>
-    <div class="modal-section">
-      <div class="modal-section-title">What it does</div>
-      <p>${h.detail}</p>
+    <div class="modal-tab-pane active" id="mtab-overview">
+      <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+        <div class="modal-section-title">Command</div>
+        <div class="cmd-block"><div class="cmd-text">${h.cmd}</div></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">What it does</div>
+        <p>${h.detail}</p>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Why this hook matters</div>
+        <p>${h.why}</p>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">About hooks</div>
+        <p style="font-size:12px;">Hooks run as shell scripts <strong>outside Claude's context window</strong>. They can <strong>block tool calls</strong> (return deny JSON), <strong>read tool inputs</strong> (via JSON on stdin), and <strong>inject context</strong> back to the session. They're the only way to guarantee certain behaviors regardless of what Claude does.</p>
+      </div>
     </div>
-    <div class="modal-section">
-      <div class="modal-section-title">Why this hook matters</div>
-      <p>${h.why}</p>
-    </div>
-    <div class="modal-section">
-      <div class="modal-section-title">About hooks</div>
-      <p style="font-size:12px;">Hooks run as shell scripts outside Claude's context window. They can <strong>block tool calls</strong> (exit code 1), <strong>read tool inputs</strong> (via JSON on stdin), and <strong>output messages</strong> back to the session. They're the only way to guarantee certain behaviors regardless of what Claude does.</p>
-    </div>`;
+    ${rawPane}`;
+  if(h.script){
+    const pre=document.getElementById('hookScriptPre');
+    if(pre)pre.textContent=h.script;
+  }
   document.getElementById('modal').classList.add('open');
 }
 
@@ -933,26 +1218,46 @@ function initMCPs(){
 
 function openMCPModal(name){
   const mcp=MCPS_DATA.flatMap(g=>g.items).find(m=>m.name===name);if(!mcp)return;
+  MODAL_DATA.config=mcp.jsonConfig||null;
   document.getElementById('modalTitle').textContent=`${mcp.icon} ${mcp.name}`;
   document.getElementById('modalBadge').innerHTML=`<span class="badge" style="${mcp.src==='~/.mcp.json'?'background:#1f4e79;color:#58a6ff;':'background:#2d1b69;color:#bc8cff;'}">${mcp.src}</span>`;
+  const cfgTab=mcp.jsonConfig?`<div class="modal-tab" onclick="switchModalTab(this,'config')">Config JSON</div>`:'';
+  const cfgPane=mcp.jsonConfig?`<div class="modal-tab-pane" id="mtab-config">
+    <div class="script-block">
+      <button class="copy-btn-abs" onclick="copyModalData('config',this)">Copy</button>
+      <pre class="script-pre" id="mcpConfigPre"></pre>
+    </div>
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Paste into <code style="color:#58a6ff;font-size:10px;">~/.mcp.json</code> — tokens from env vars</p>
+  </div>`:'';
   document.getElementById('modalBody').innerHTML=`
-    <p style="margin-bottom:14px;">${mcp.desc}</p>
-    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
-      <div class="modal-section-title">Key Tools</div>
-      <div style="font-size:12px;color:#58a6ff;font-family:monospace;line-height:2;">${mcp.tools.split(', ').map(t=>`<span style="background:#0d1117;border:1px solid #21262d;padding:2px 8px;border-radius:4px;margin:2px;display:inline-block;">${t}</span>`).join('')}</div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchModalTab(this,'overview')">Overview</div>
+      ${cfgTab}
     </div>
-    <div class="modal-section">
-      <div class="modal-section-title">Config</div>
-      <div class="cmd-block"><div class="cmd-text">${mcp.config}</div></div>
+    <div class="modal-tab-pane active" id="mtab-overview">
+      <p style="margin-bottom:14px;">${mcp.desc}</p>
+      <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+        <div class="modal-section-title">Key Tools</div>
+        <div style="font-size:12px;color:#58a6ff;font-family:monospace;line-height:2;">${mcp.tools.split(', ').map(t=>`<span style="background:#0d1117;border:1px solid #21262d;padding:2px 8px;border-radius:4px;margin:2px;display:inline-block;">${t}</span>`).join('')}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Setup Notes</div>
+        <div class="cmd-block"><div class="cmd-text">${mcp.config}</div></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Documentation</div>
+        <a class="modal-link" href="${mcp.docs}" target="_blank">&#x1F517; ${mcp.docs}</a>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">About MCP</div>
+        <p style="font-size:12px;">MCP servers extend Claude via JSON-RPC over stdio or HTTP. All servers in <code style="font-size:10px;">~/.mcp.json</code> are global — every profile and project shares them automatically. Plugin-based MCPs load from <code style="font-size:10px;">~/.claude/plugins/cache/</code>.</p>
+      </div>
     </div>
-    <div class="modal-section">
-      <div class="modal-section-title">Documentation</div>
-      <a class="modal-link" href="${mcp.docs}" target="_blank">&#x1F517; ${mcp.docs}</a>
-    </div>
-    <div class="modal-section">
-      <div class="modal-section-title">About MCP</div>
-      <p style="font-size:12px;">Model Context Protocol servers extend Claude's capabilities with external tools. They communicate via JSON-RPC over stdio or HTTP. All 15 of your MCPs are configured globally in ~/.mcp.json — every profile and project has access automatically.</p>
-    </div>`;
+    ${cfgPane}`;
+  if(mcp.jsonConfig){
+    const pre=document.getElementById('mcpConfigPre');
+    if(pre)pre.textContent=mcp.jsonConfig;
+  }
   document.getElementById('modal').classList.add('open');
 }
 
@@ -962,19 +1267,72 @@ function openMCPModal(name){
 function openSkillModal(name){
   const s=SKILLS.find(sk=>sk.n===name);if(!s)return;
   const cat=CATS.find(c=>c.id===s.c)||{color:'#8b949e',label:'Other'};
+  MODAL_DATA.skillmd=s.skillmd||null;
   document.getElementById('modalTitle').textContent=s.n;
   document.getElementById('modalBadge').innerHTML=`<span class="badge" style="background:${cat.color}22;color:${cat.color};">${cat.label}</span>`;
-  document.getElementById('modalBody').innerHTML=`
-    <p style="margin-bottom:14px;">${s.d}</p>
-    <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
-      <div class="modal-section-title">When to use</div>
-      <p>${s.u}</p>
+  const mdTab=s.skillmd?`<div class="modal-tab" onclick="switchModalTab(this,'skillmd')">SKILL.md</div>`:'';
+  const mdPane=s.skillmd?`<div class="modal-tab-pane" id="mtab-skillmd">
+    ${s.path?`<div class="path-pill">&#x1F4C4; ${s.path}</div>`:''}
+    <div class="script-block">
+      <button class="copy-btn-abs" onclick="copyModalData('skillmd',this)">Copy</button>
+      <pre class="script-pre" id="skillMdPre"></pre>
     </div>
-    <div class="modal-section">
-      <div class="modal-section-title">Invoke</div>
-      <div class="cmd-block"><div class="cmd-text">/${s.n.replace(':',':').split(':').pop()}</div></div>
-    </div>`;
+    <p style="font-size:11px;color:#8b949e;margin-top:10px;">Copy this into <code style="color:#58a6ff;font-size:10px;">~/.claude/skills/${s.n}/SKILL.md</code> to install.</p>
+  </div>`:'';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchModalTab(this,'overview')">Overview</div>
+      ${mdTab}
+    </div>
+    <div class="modal-tab-pane active" id="mtab-overview">
+      <p style="margin-bottom:14px;">${s.d}</p>
+      <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+        <div class="modal-section-title">When to use</div>
+        <p>${s.u}</p>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Invoke</div>
+        <div class="cmd-block"><div class="cmd-text">/${s.n.split(':').pop()}</div></div>
+      </div>
+      ${s.path?`<div class="modal-section"><div class="modal-section-title">File Path</div><div class="path-pill">${s.path}</div></div>`:''}
+    </div>
+    ${mdPane}`;
+  if(s.skillmd){
+    const pre=document.getElementById('skillMdPre');
+    if(pre)pre.textContent=s.skillmd;
+  }
   document.getElementById('modal').classList.add('open');
+}
+
+// Shared storage for modal copy data
+const MODAL_DATA={script:null,config:null,skillmd:null};
+
+function switchModalTab(el,paneId){
+  document.querySelectorAll('#modal .modal-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#modal .modal-tab-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  const pane=document.getElementById('mtab-'+paneId);
+  if(pane)pane.classList.add('active');
+}
+
+function copyModalData(key,btn){
+  const text=MODAL_DATA[key];
+  if(!text)return;
+  navigator.clipboard.writeText(text).then(()=>{
+    const orig=btn.textContent;
+    btn.textContent='Copied!';
+    btn.style.color='#3fb950';
+    btn.style.borderColor='#3fb950';
+    setTimeout(()=>{btn.textContent=orig;btn.style.color='';btn.style.borderColor='';},1800);
+  }).catch(()=>{
+    // Fallback for non-HTTPS
+    const ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent='Copied!';btn.style.color='#3fb950';
+    setTimeout(()=>{btn.textContent='Copy';btn.style.color='';},1800);
+  });
 }
 
 function closeModal(){document.getElementById('modal').classList.remove('open');}
